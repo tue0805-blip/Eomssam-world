@@ -1,0 +1,93 @@
+import { useState, type FormEvent } from 'react'
+import { CircleHelp, GraduationCap, LogOut } from 'lucide-react'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
+import { login, signOut, useUser } from '../lib/auth'
+import { errorText } from '../lib/supabase'
+import Dialog from './Dialog'
+
+function TeacherLogin({ close }: { close: () => void }) {
+  const navigate = useNavigate()
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
+
+  async function submit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault()
+    const fields = new FormData(e.currentTarget)
+    setBusy(true)
+    setError('')
+    try {
+      await login('teacher', String(fields.get('email')), String(fields.get('password')))
+      navigate('/teacher', { replace: true })
+    } catch (err) {
+      setError(errorText(err))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <Dialog title="교사 로그인" close={close}>
+      <form onSubmit={submit} className="grid gap-5">
+        <label>이메일<input className="field mt-2" type="email" name="email" placeholder="teacher@school.kr" autoComplete="username" required /></label>
+        <label>비밀번호<input className="field mt-2" type="password" name="password" placeholder="비밀번호를 입력하세요" autoComplete="current-password" required /></label>
+        {error && <p className="error" role="alert">{error}</p>}
+        <button className="btn" disabled={busy}>{busy ? '확인 중…' : '로그인'}</button>
+      </form>
+    </Dialog>
+  )
+}
+
+export default function Header() {
+  const user = useUser()
+  const navigate = useNavigate()
+  const [params, setParams] = useSearchParams()
+  const [help, setHelp] = useState(false)
+  const [error, setError] = useState('')
+
+  function toggleTeacher(open: boolean) {
+    if (open) params.set('teacher', '1')
+    else params.delete('teacher')
+    setParams(params, { replace: true })
+  }
+
+  async function logout() {
+    try {
+      await signOut()
+      setError('')
+      navigate('/')
+    } catch (err) {
+      setError(errorText(err))
+    }
+  }
+
+  return (
+    <header>
+      <nav className="topbar" aria-label="주 메뉴">
+        <Link to="/" className="wordmark"><img width="48" height="48" src="/logo.svg" alt="" />QuizPop</Link>
+        <div className="flex items-center gap-4 sm:gap-8">
+          <button className="help" aria-label="참여 방법" onClick={() => setHelp(true)}>
+            <CircleHelp size={19} strokeWidth={2.3} /><span className="hidden sm:inline">참여 방법</span>
+          </button>
+          {user ? (
+            <button className="btn secondary nav-button" onClick={logout}><LogOut size={19}/>로그아웃</button>
+          ) : (
+            <button className="btn secondary nav-button" onClick={() => toggleTeacher(true)}>
+              <GraduationCap size={21} strokeWidth={2.3}/>교사 로그인
+            </button>
+          )}
+        </div>
+      </nav>
+      {error && <p role="alert" className="error text-center">{error}</p>}
+      {params.get('teacher') === '1' && <TeacherLogin close={() => toggleTeacher(false)} />}
+      {help && (
+        <Dialog title="퀴즈 참여 방법" close={() => setHelp(false)}>
+          <ol className="space-y-5 leading-relaxed">
+            <li><strong>1. 참여 방식을 선택하세요.</strong><br />빠른 입장은 닉네임만 있으면 돼요. 학교에서 계정을 받았다면 학번과 개인 PIN 4자리를 입력하세요.</li>
+            <li><strong>2. 방 PIN으로 입장하세요.</strong><br />선생님이 알려 준 숫자 6자리를 입력하고 입장하기를 눌러 주세요.</li>
+            <li><strong>3. 시간 안에 정답을 선택하세요.</strong><br />보기를 누르면 바로 제출돼요. 빠르게 맞히거나 연속으로 맞히면 보너스 점수를 받아요!</li>
+          </ol>
+        </Dialog>
+      )}
+    </header>
+  )
+}
