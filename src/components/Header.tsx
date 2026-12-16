@@ -1,12 +1,13 @@
 import { useState, type FormEvent } from 'react'
 import { CircleHelp, GraduationCap, LogOut } from 'lucide-react'
-import { Link, useNavigate, useSearchParams } from 'react-router-dom'
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { login, signOut, useUser } from '../lib/auth'
 import { errorText } from '../lib/supabase'
 import Dialog from './Dialog'
 
 function TeacherLogin({ close }: { close: () => void }) {
   const navigate = useNavigate()
+  const from = useLocation().state?.from
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
 
@@ -17,7 +18,7 @@ function TeacherLogin({ close }: { close: () => void }) {
     setError('')
     try {
       await login('teacher', String(fields.get('email')), String(fields.get('password')))
-      navigate('/teacher', { replace: true })
+      navigate(typeof from === 'string' && from.startsWith('/teacher') ? from : '/teacher', { replace: true })
     } catch (err) {
       setError(errorText(err))
     } finally {
