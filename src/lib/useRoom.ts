@@ -21,6 +21,7 @@ export function useRoom(pin: string) {
   const [loading, setLoading] = useState(true)
   const [kicked, setKicked] = useState(false)
   const [error, setError] = useState('')
+  const [offline, setOffline] = useState(!navigator.onLine)
   const sync = useRef<() => void>(() => {})
   const refresh = useCallback(() => sync.current(), [])
 
@@ -31,6 +32,7 @@ export function useRoom(pin: string) {
     let failed = false
     let pending = false
     let running = false
+    let lastRead = 0
     let current: Room | null = null
     let channel: ReturnType<typeof db.channel> | undefined
     let timer: number | undefined
@@ -43,6 +45,7 @@ export function useRoom(pin: string) {
             // One submission produces two change events. Only the counter needs updating mid-round.
             if (row.status === 'playing' && current?.status === 'playing' &&
                 row.current_question_index === current.current_question_index) {
+              if (current.host_id !== userId) return
               current = { ...current, submitted_count: Math.max(current.submitted_count, row.submitted_count) }
               setRoom(current)
             } else {
@@ -64,7 +67,7 @@ export function useRoom(pin: string) {
     }
 
     // Serialize reads and repeat after a change during a request, including on reconnect.
-    async function reload() {
+    async function reload(poll = false) {
       if (cancelled) return
       if (running) {
         pending = true
@@ -72,7 +75,10 @@ export function useRoom(pin: string) {
       }
       running = true
       try {
-        const result = await db.from('game_rooms').select('*').eq('pin', pin).maybeSingle<Room>()
+        lastRead = performance.now()
+        const result = await db.from('game_rooms')
+          .select('id,pin,quiz_set_id,host_id,status,current_question_index,question_started_at,submitted_count')
+          .eq('pin', pin).abortSignal(AbortSignal.timeout(10000)).maybeSingle<Room>()
         if (cancelled) return
         if (result.error) throw result.error
         const next = result.data
@@ -82,17 +88,20 @@ export function useRoom(pin: string) {
           setError('')
           return
         }
-        if (next.status === 'playing' && current?.status === 'playing' &&
-            next.current_question_index === current.current_question_index) {
+        const sameStep = current && next.status === current.status &&
+          next.current_question_index === current.current_question_index &&
+          next.question_started_at === current.question_started_at
+        if (current && next.status === 'playing' && sameStep) {
           next.submitted_count = Math.max(next.submitted_count, current.submitted_count)
         }
         // Hide earlier ranks until the score snapshot for this reveal is ready.
-        if ((next.status === 'revealed' || next.status === 'finished') &&
-            (next.status !== current?.status || next.current_question_index !== current.current_question_index)) {
+        if ((next.status === 'revealed' || next.status === 'finished') && !sameStep) {
           setLoading(true)
+          setPlayers([])
         }
         current = next
-        setRoom(next)
+        // Identical fallback polls must not interrupt a slow student RPC.
+        if (!poll || !sameStep || next.host_id === userId) setRoom(next)
         if (!channel) subscribe(next.id)
         if (next.status === 'playing' && next.host_id !== userId) {
           // Students have no roster access until the host reveals the answer.
@@ -104,6 +113,7 @@ export function useRoom(pin: string) {
         const roster = await db.from('room_players')
           .select('player_id,nickname,score,streak,kicked_at').eq('room_id', next.id)
           .order('score', { ascending: false }).order('joined_at').order('player_id')
+          .abortSignal(AbortSignal.timeout(10000))
         if (cancelled) return
         if (roster.error) throw roster.error
         if (roster.data.some(p => p.player_id === userId && p.kicked_at)) setKicked(true)
@@ -125,16 +135,32 @@ export function useRoom(pin: string) {
 
     sync.current = reload
     void reload()
-    const fallback = window.setInterval(() => { if (!connected || failed) void reload() }, 5000)
-    window.addEventListener('focus', reload)
+    // A suspended mobile tab can miss events without closing its socket.
+    function resume() {
+      setOffline(!navigator.onLine)
+      if (navigator.onLine && !document.hidden) void reload()
+    }
+    const fallback = window.setInterval(() => {
+      if (!navigator.onLine || document.hidden || running) return
+      if (failed || (current?.status !== 'finished' && (!connected || performance.now() - lastRead > 20000))) {
+        void reload(true)
+      }
+    }, 2000)
+    window.addEventListener('focus', resume)
+    window.addEventListener('online', resume)
+    window.addEventListener('offline', resume)
+    document.addEventListener('visibilitychange', resume)
     return () => {
       cancelled = true
       window.clearTimeout(timer)
       window.clearInterval(fallback)
-      window.removeEventListener('focus', reload)
+      window.removeEventListener('focus', resume)
+      window.removeEventListener('online', resume)
+      window.removeEventListener('offline', resume)
+      document.removeEventListener('visibilitychange', resume)
       if (channel) void db.removeChannel(channel)
     }
   }, [pin, userId])
 
-  return { room, players, loading, error, refresh, kicked }
+  return { room, players, loading, error, refresh, kicked, offline }
 }

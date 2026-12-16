@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { ArrowLeft, ArrowRight, Check, Eye, Maximize, Minimize, Play, Trophy, Users, X } from 'lucide-react'
+import { ArrowLeft, ArrowRight, ChartColumn, Check, Eye, Maximize, Minimize, Play, Trophy, Users, X } from 'lucide-react'
 import { QRCodeSVG } from 'qrcode.react'
 import { Link, Navigate, useParams } from 'react-router-dom'
 import Countdown from '../components/Countdown'
@@ -199,6 +199,9 @@ function HostRoom({ pin }: { pin: string }) {
       <div className="mb-6 flex flex-wrap items-center gap-4">
         <Link to="/teacher" className="inline-flex items-center gap-1 font-bold hover:text-brand"><ArrowLeft size={20} /> 대시보드</Link>
         <h1 className="order-last w-full text-2xl font-black wrap-anywhere sm:order-none sm:w-auto sm:flex-1 sm:text-center lg:text-3xl">{quiz?.title}</h1>
+        {room?.status === 'finished' && quizId && (
+          <Link className="btn" to={'/teacher/results/' + room.id}><ChartColumn size={20} /> 결과 리포트</Link>
+        )}
         {document.fullscreenEnabled && (
           <button className="ml-auto inline-flex items-center gap-2 font-bold hover:text-brand" onClick={toggleFullscreen}>
             {fullscreen ? <><Minimize size={20} /> 전체 화면 종료</> : <><Maximize size={20} /> 전체 화면</>}

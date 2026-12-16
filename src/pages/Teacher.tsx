@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { ArrowRight, DoorOpen, LibraryBig, Plus } from 'lucide-react'
+import { ArrowRight, ChartColumn, DoorOpen, LibraryBig, Plus } from 'lucide-react'
 import { Link, Navigate, useSearchParams } from 'react-router-dom'
 import { useUser } from '../lib/auth'
 import { errorText, getClient } from '../lib/supabase'
@@ -7,6 +7,56 @@ import { useCreateRoom, useQuizzes } from '../lib/quizzes'
 
 const stages = { waiting: '대기 중', playing: '진행 중', revealed: '정답 공개' }
 type OpenRoom = { pin: string; quiz_set_id: string; status: keyof typeof stages }
+type PastRoom = { id: string; pin: string; created_at: string; quiz_sets: { title: string } }
+const pageSize = 5
+const roomDate = new Intl.DateTimeFormat('ko-KR', { dateStyle: 'medium', timeStyle: 'short' })
+
+function RoomHistory({ userId }: { userId: string }) {
+  const [page, setPage] = useState(0)
+  const [rooms, setRooms] = useState<PastRoom[] | null>(null)
+  const [error, setError] = useState('')
+  useEffect(() => {
+    let cancelled = false
+    setRooms(null)
+    setError('')
+    const start = page * pageSize
+    getClient().from('game_rooms').select('id,pin,created_at,quiz_sets(title)')
+      .eq('host_id', userId).eq('status', 'finished')
+      .order('created_at', { ascending: false }).order('id').range(start, start + pageSize)
+      .overrideTypes<PastRoom[], { merge: false }>()
+      .then(({ data, error }) => {
+        if (cancelled) return
+        if (error) setError(errorText(error))
+        else setRooms(data)
+      })
+    return () => { cancelled = true }
+  }, [page, userId])
+
+  return (
+    <section className="panel mt-6 grid gap-4 p-6 sm:p-8">
+      <h2 className="flex items-center gap-2 text-2xl font-extrabold"><ChartColumn /> 결과 리포트</h2>
+      {error ? <p role="alert" className="error">{error}</p> : !rooms ? <p role="status">결과 목록을 불러오는 중…</p>
+        : !rooms.length && <p>게임이 끝나면 여기에 결과가 표시돼요.</p>}
+      {rooms?.slice(0, pageSize).map(room => (
+        <Link key={room.id} to={'/teacher/results/' + room.id}
+          className="flex min-w-0 items-center gap-3 rounded-2xl border-2 p-4 hover:bg-violet-50">
+          <span className="flex min-w-0 flex-1 flex-col gap-1 sm:flex-row sm:items-center sm:gap-4">
+            <strong className="truncate">{room.quiz_sets.title}</strong>
+            <span className="shrink-0 font-bold text-brand">PIN {room.pin}</span>
+            <time className="shrink-0 text-sm text-ink/75 sm:ml-auto" dateTime={room.created_at}>
+              {roomDate.format(new Date(room.created_at))} 개설
+            </time>
+          </span>
+          <ArrowRight className="shrink-0" size={20} />
+        </Link>
+      ))}
+      <div className="flex justify-end gap-4 font-bold text-brand empty:hidden">
+        {page > 0 && <button className="p-2" onClick={() => setPage(page - 1)}>이전 페이지</button>}
+        {rooms && rooms.length > pageSize && <button className="p-2" onClick={() => setPage(page + 1)}>다음 페이지</button>}
+      </div>
+    </section>
+  )
+}
 
 export default function Teacher() {
   const [params] = useSearchParams()
@@ -80,6 +130,7 @@ export default function Teacher() {
           ))}
         </section>
       </div>
+      {userId && <RoomHistory key={userId} userId={userId} />}
     </main>
   )
 }

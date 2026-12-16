@@ -141,7 +141,6 @@ begin
   assert active.id = q[1] and active.options = array['가','나'];
   assert active.server_time = now() and active.question_started_at = now();
   assert not (to_jsonb(active) ? 'correct_index'), 'RPC disclosed answer';
-  assert not exists (select from public.get_revealed_answer(room));
   assert not public.has_submitted(room);
   assert not exists (select from public.room_players where room_id = room);
   assert not exists (select from public.submissions where room_id = room);
@@ -158,16 +157,16 @@ begin
   assert not exists (select from public.submissions where room_id = room);
   assert not exists (select from public.room_players where room_id = room);
 
-  -- 정답 공개 후에는 제출할 수 없고, 참가자와 진행 교사만 정답을 봅니다.
+  -- 마감 후에는 제출할 수 없고, 진행 교사만 원본 정답을 봅니다.
   perform set_config('request.jwt.claim.sub', teacher::text, true);
   assert (select count(*) = 2 from public.submissions where room_id = room);
   assert (select count(*) = 2 from public.room_players where room_id = room and kicked_at is null);
   perform public.advance_room_state(room, 'reveal', 0);
-  assert (select correct_index = 0 from public.get_revealed_answer(room));
+  assert (select correct_index = 0 from public.questions where id = q[1]);
   perform set_config('request.jwt.claim.sub', student::text, true);
   assert not exists (select from public.get_active_question(room));
   assert not public.has_submitted(room);
-  assert (select id = q[1] and correct_index = 0 from public.get_revealed_answer(room));
+  assert not exists (select correct_index from public.questions where id = q[1]);
   -- now()가 고정되어 첫 정답은 기본 400점과 속도 점수 500점을 받습니다.
   assert (select count(*) = 2 from public.room_players where room_id = room);
   assert (select count(*) = 1 and bool_and(player_id = student and is_correct and points = 900)
@@ -175,9 +174,9 @@ begin
   assert (select score = 900 and streak = 1 from public.room_players where room_id = room and player_id = student);
   perform pg_temp.expect_error('room_not_playing', 'select public.submit_answer($1, $2, 0)', room, q[1]);
   perform set_config('request.jwt.claim.sub', removed::text, true);
-  assert not exists (select from public.get_revealed_answer(room));
+  assert not exists (select correct_index from public.questions where id = q[1]);
   perform set_config('request.jwt.claim.sub', outsider::text, true);
-  assert not exists (select from public.get_revealed_answer(room));
+  assert not exists (select correct_index from public.questions where id = q[1]);
 
   -- 다음 문항에서는 제출 수가 초기화되고 오래된 요청은 거부됩니다.
   perform set_config('request.jwt.claim.sub', teacher::text, true);
@@ -243,7 +242,7 @@ begin
   perform pg_temp.expect_error('quiz_not_found', 'select public.create_game_room($1)', revision);
   perform set_config('request.jwt.claim.sub', student::text, true);
   assert not exists (select from public.get_active_question(room));
-  assert not exists (select from public.get_revealed_answer(room));
+  assert not exists (select correct_index from public.questions where quiz_set_id = quiz);
   assert (select score = 1750 from public.room_players where room_id = room and player_id = student);
 end
 $test$;

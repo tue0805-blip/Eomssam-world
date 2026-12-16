@@ -12,6 +12,7 @@ const Play = lazy(() => import('./pages/Play'))
 const Teacher = lazy(() => import('./pages/Teacher'))
 const Quizzes = lazy(() => import('./pages/Quizzes'))
 const TeacherRoom = lazy(() => import('./pages/TeacherRoom'))
+const TeacherResults = lazy(() => import('./pages/TeacherResults'))
 
 function TeacherRoute() {
   const location = useLocation()
@@ -47,6 +48,7 @@ const router = createBrowserRouter([{
         { index: true, element: <Teacher /> },
         { path: 'quizzes', element: <Quizzes /> },
         { path: 'room/:pin', element: <TeacherRoom /> },
+        { path: 'results/:roomId', element: <TeacherResults /> },
       ],
     },
     { path: '/play/:pin', element: <Play /> },

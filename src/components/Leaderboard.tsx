@@ -2,16 +2,17 @@ import { Crown, Trophy } from 'lucide-react'
 import { useUser } from '../lib/auth'
 import type { Player } from '../lib/useRoom'
 
-export default function Leaderboard({ players, large = false }: { players: Player[]; large?: boolean }) {
+export default function Leaderboard({ players, large = false, limit }: { players: Player[]; large?: boolean; limit?: number }) {
   const user = useUser()
   return (
     <section className={'panel min-w-0 p-5 sm:p-7 ' + (large ? 'md:text-2xl' : '')}>
       <h2 className="flex items-center gap-2 mb-5 text-[1.2em] font-extrabold">
-        <Trophy fill="#ffdb53" size="1.25em" /> 리더보드 <small className="ml-auto">{players.length}명</small>
+        <Trophy fill="#ffdb53" size="1.25em" /> 리더보드
+        <small className="ml-auto">{limit ? 'TOP ' + Math.min(limit, players.length) : players.length + '명'}</small>
       </h2>
       {players.length === 0 && <p>참여한 학생이 없어요.</p>}
       <ol className="grid gap-1">
-        {players.map(({ player_id, nickname, score }, i) => (
+        {players.slice(0, limit).map(({ player_id, nickname, score }, i) => (
           <li key={player_id} className={'flex items-center gap-3 p-2 rounded-xl font-bold ' +
             (player_id === user?.id ? 'bg-violet-100 text-brand' : '')}>
             <span className="text-center min-w-6">{i + 1}</span>

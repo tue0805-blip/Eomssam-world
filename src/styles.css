@@ -200,3 +200,27 @@ label { font-size: 17px; font-weight: 750; }
   .nav-button { padding: 0 9px; font-size: 13px; white-space: nowrap; }
   .topbar > div { gap: 9px; }
 }
+
+.play-choice {
+  display: flex;
+  align-items: center;
+  gap: clamp(10px, 2vw, 20px);
+  min-width: 0;
+  min-height: clamp(60px, 9svh, 94px);
+  padding: 10px 14px;
+  border: 2px solid var(--color-ink);
+  border-radius: 16px;
+  box-shadow: 3px 4px var(--color-ink);
+  font-size: clamp(19px, 3vw, 28px);
+  font-weight: 800;
+  line-height: 1.3;
+  text-align: left;
+  touch-action: manipulation;
+}
+@media (min-width: 640px) {
+  .play-choice { padding: 18px 24px; min-height: clamp(94px, 15svh, 150px); }
+}
+@media (hover: hover) {
+  .play-choice:enabled:hover { transform: translateY(-2px); box-shadow: 3px 6px var(--color-ink); }
+}
+.play-choice:enabled:active { transform: translate(2px, 3px); box-shadow: 1px 1px var(--color-ink); }

@@ -1,182 +1,146 @@
-import { useEffect, useState } from 'react'
+import { useEffect } from 'react'
 import { Link, Navigate, useParams } from 'react-router-dom'
-import { CheckCircle2, Timer } from 'lucide-react'
+import { ChevronDown, CircleCheck, CircleMinus, CircleX, Flame, Users, WifiOff } from 'lucide-react'
 import Leaderboard, { FinalResults } from '../components/Leaderboard'
+import StudentQuestion from '../components/StudentQuestion'
 import { useUser } from '../lib/auth'
-import { errorText, getClient } from '../lib/supabase'
-import { useRoom } from '../lib/useRoom'
+import { readSummary, stage, useSnapshot, type PlayProps, type Summary } from '../lib/play'
+import { useRoom, type Player } from '../lib/useRoom'
 
-type Question = {
-  id: string
-  prompt: string
-  options: string[]
-  time_limit_seconds: number
-  question_started_at: string
-  server_time: string
-}
-
-type Reveal = Pick<Question, 'id' | 'prompt' | 'options'> & { correct_index: number }
-type Result = { is_correct: boolean; points: number; selected_index: number }
-type RoundProps = { roomId: string; userId: string }
-
-function RevealedAnswer({ roomId, userId }: RoundProps) {
-  const [question, setQuestion] = useState<Reveal>()
-  const [result, setResult] = useState<Result | null>(null)
-  const [error, setError] = useState('')
-
-  useEffect(() => {
-    let cancelled = false
-    async function load() {
-      const db = getClient()
-      const revealed = await db.rpc('get_revealed_answer', { p_room_id: roomId }).single<Reveal>()
-      if (revealed.error) throw revealed.error
-      const own = await db.from('submissions').select('is_correct,points,selected_index')
-        .eq('room_id', roomId).eq('question_id', revealed.data.id).eq('player_id', userId).maybeSingle<Result>()
-      if (own.error) throw own.error
-      if (!cancelled) {
-        setQuestion(revealed.data)
-        setResult(own.data)
-      }
-    }
-    load().catch(err => { if (!cancelled) setError(errorText(err)) })
-    return () => { cancelled = true }
-  }, [roomId, userId])
-
-  if (error) return <p role="alert" className="error">{error}</p>
-  if (!question) return <p role="status">정답을 불러오는 중…</p>
+function Waiting({ pin, players, userId }: { pin: string; players: Player[]; userId: string }) {
+  const me = players.find(p => p.player_id === userId)
   return (
-    <>
-      <h2 className="text-2xl font-extrabold whitespace-pre-line wrap-anywhere">{question.prompt}</h2>
-      <div className="rounded-2xl bg-emerald-100 p-5 text-emerald-950">
-        <strong className="flex items-center gap-2"><CheckCircle2 size={20} />정답 · {question.correct_index + 1}번</strong>
-        <p className="mt-2 text-xl font-bold wrap-anywhere">{question.options[question.correct_index]}</p>
+    <section className="panel mx-auto max-w-lg p-6 text-center sm:p-9">
+      <div className="flex items-center justify-between gap-2 font-extrabold sm:text-lg">
+        <span className="text-brand">방 PIN {pin}</span>
+        <span className="flex items-center gap-2" aria-live="polite"><Users size={21} /> 참가 {players.length}명</span>
       </div>
-      <p role="status" className="font-extrabold text-lg">
-        {result ? (result.is_correct ? '맞혔어요!' : '내 답은 ' + (result.selected_index + 1) + '번이에요.') +
-          ' +' + result.points.toLocaleString() + '점' : '제출한 답이 없어요.'}
-      </p>
-    </>
+      <img className="mx-auto my-5 w-60 max-w-full sm:w-72" src="/star.svg" alt="" />
+      <h1 className="text-3xl font-black sm:text-4xl">입장 완료!</h1>
+      {me && <p className="mt-4 text-xl font-bold wrap-anywhere"><strong className="text-brand">{me.nickname}</strong>님, 반가워요!</p>}
+      <p className="mt-2 font-medium text-gray-600">선생님이 시작하면 첫 문제가 나타나요.</p>
+    </section>
   )
 }
 
-function Round({ roomId }: { roomId: string }) {
-  const [question, setQuestion] = useState<Question | null>(null)
-  const [seconds, setSeconds] = useState(0)
-  const [submitted, setSubmitted] = useState(false)
-  const [retry, setRetry] = useState(0)
-  const [busy, setBusy] = useState(true)
-  const [error, setError] = useState('')
-
-  useEffect(() => {
-    setBusy(true)
-    setError('')
-    setQuestion(null)
-    let cancelled = false
-    let timer: number | undefined
-    async function load() {
-      const db = getClient()
-      const requested = performance.now()
-      let midpoint = requested
-      const [active, prior] = await Promise.all([
-        db.rpc('get_active_question', { p_room_id: roomId }).maybeSingle<Question>().then(response => {
-          midpoint = (requested + performance.now()) / 2
-          return response
-        }),
-        db.rpc('has_submitted', { p_room_id: roomId }),
-      ])
-      if (prior.error) throw prior.error
-      if (active.error) throw active.error
-      if (cancelled) return
-      setSubmitted(prior.data)
-      const data = active.data
-      if (!data || prior.data) return
-      const end = midpoint + data.time_limit_seconds * 1000 +
-        Date.parse(data.question_started_at) - Date.parse(data.server_time)
-      const tick = () => {
-        const time = Math.max(0, Math.ceil((end - performance.now()) / 1000))
-        setSeconds(time)
-        if (!time) window.clearInterval(timer)
-      }
-      timer = window.setInterval(tick, 250)
-      tick()
-      setQuestion(data)
-    }
-    load().catch(err => { if (!cancelled) setError(errorText(err)) })
-      .finally(() => { if (!cancelled) setBusy(false) })
-    return () => {
-      cancelled = true
-      window.clearInterval(timer)
-    }
-  }, [roomId, retry])
-
-  async function answer(index: number) {
-    if (!question || submitted || busy) return
-    setBusy(true)
-    const { error } = await getClient().rpc('submit_answer', {
-      p_room_id: roomId, p_question_id: question.id, p_selected_index: index,
-    })
-    if (error && error.code !== '23505') setError(errorText(error))
-    else setSubmitted(true)
-    setBusy(false)
-  }
-
-  if (error) return <>
-    <p className="error" role="alert">{error}</p>
-    <button className="btn secondary" onClick={() => setRetry(value => value + 1)}>문제 다시 불러오기</button>
-  </>
-  if (submitted) return <p className="rounded-2xl bg-violet-50 p-6 text-xl font-bold" role="status">제출 완료! 정답 공개를 기다려 주세요.</p>
-  if (!question && busy) return <p role="status">문제를 불러오는 중…</p>
-  if (!question || !seconds) return <p>시간이 끝났어요. 정답 공개를 기다려 주세요.</p>
+function PersonalStats({ result }: { result: Summary }) {
+  const final = result.status === 'finished'
+  const accuracy = result.question_count ? Math.round(result.correct_count * 1000 / result.question_count) / 10 : null
   return (
-    <>
-      <h2 className="text-2xl font-extrabold whitespace-pre-line wrap-anywhere">{question.prompt}</h2>
-      <p className="flex items-center gap-2 font-bold text-brand"><Timer size={20} />{seconds}초 남음</p>
-      <div className="grid gap-3">
-        {question.options.map((option, i) => (
-          <button key={i} className="rounded-xl border-2 p-4 font-bold text-left wrap-anywhere hover:bg-violet-100"
-            disabled={busy} onClick={() => answer(i)}>{i + 1}. {option}</button>
-        ))}
+    <dl className={'grid gap-2 rounded-2xl bg-violet-50 py-4 text-center font-bold ' +
+      (final ? 'grid-cols-3' : 'grid-cols-2')}>
+      <div>
+        <dt className="text-sm text-gray-600 sm:text-base">{final ? '최종 순위' : '내 순위'}</dt>
+        <dd className="mt-1 text-xl font-black tabular-nums sm:text-3xl">{result.rank}위
+          <span className="block text-xs font-semibold text-gray-600 sm:text-sm">전체 {result.player_count}명</span>
+        </dd>
       </div>
-      <small>보기를 선택하면 바로 제출됩니다.</small>
-    </>
+      <div>
+        <dt className="text-sm text-gray-600 sm:text-base">총점</dt>
+        <dd className="mt-1 text-xl font-black text-brand tabular-nums wrap-anywhere sm:text-3xl">{result.score.toLocaleString('ko-KR')}점</dd>
+      </div>
+      {final && <div>
+        <dt className="text-sm text-gray-600 sm:text-base">정답률</dt>
+        <dd className="mt-1 text-xl font-black tabular-nums sm:text-3xl">{accuracy === null ? '—' : accuracy + '%'}
+          <span className="block text-xs font-semibold text-gray-600 sm:text-sm">{result.correct_count} / {result.question_count}문제</span>
+        </dd>
+      </div>}
+    </dl>
+  )
+}
+
+function AnswerHistory({ marks }: Pick<Summary, 'marks'>) {
+  if (!marks.length) return null
+  return (
+    <details className="group border-t border-ink/15 text-left">
+      <summary className="flex cursor-pointer items-center justify-between gap-2 pt-3 font-bold">
+        내 정오표 <ChevronDown size={20} className="group-open:rotate-180" />
+      </summary>
+      <ol className="mt-3 flex max-h-56 flex-wrap gap-2 overflow-y-auto">
+        {marks.map((mark, index) => (
+          <li key={index} className={'rounded-lg px-2.5 py-1.5 text-sm font-bold ' +
+            (mark === null ? 'bg-gray-100 text-gray-700' : mark ? 'bg-emerald-100 text-emerald-900' : 'bg-rose-100 text-rose-800')}>
+            {index + 1}번 · {mark === null ? '미제출' : mark ? '정답' : '오답'}
+          </li>
+        ))}
+      </ol>
+    </details>
+  )
+}
+
+function Results(props: PlayProps & { players: Player[] }) {
+  const { data: result, error } = useSnapshot(props, readSummary)
+  if (!result) return <p role="status" className="panel p-6 text-center font-bold">{error || '내 결과를 불러오는 중…'}</p>
+  if (result.status === 'finished') return (
+    <div className="grid gap-6">
+      <section className="panel p-4 text-center sm:p-7">
+        <p className="font-bold text-brand wrap-anywhere">{result.nickname}님의 최종 결과</p>
+        <h1 className="mt-1 mb-5 text-3xl font-black sm:text-4xl">퀴즈가 끝났어요!</h1>
+        {result.question_count ? <div className="grid gap-4">
+          <PersonalStats result={result} />
+          <AnswerHistory marks={result.marks} />
+        </div> : <p>문제를 시작하기 전에 방이 종료됐어요.</p>}
+      </section>
+      {!!result.question_count && <FinalResults players={props.players} />}
+      <Link className="btn justify-self-center" to="/">홈으로</Link>
+    </div>
+  )
+  const skipped = result.is_correct === null
+  const Icon = skipped ? CircleMinus : result.is_correct ? CircleCheck : CircleX
+  return (
+    <div className="grid items-start gap-6 md:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
+      <section className="panel grid min-w-0 gap-4 p-5 sm:gap-5 sm:p-7">
+        <div className="flex flex-wrap items-center justify-between gap-2 font-bold">
+          <span className="text-brand">문제 {result.current_question_index + 1} 결과</span>
+          <span className="flex items-center gap-1 rounded-full bg-amber-100 px-3 py-1 text-amber-950">
+            <Flame size={18} fill="#ff903d" />{result.streak}연속 정답
+          </span>
+        </div>
+        <div className={'flex flex-wrap items-center justify-between gap-2 text-2xl font-black sm:text-3xl ' +
+          (skipped ? 'text-gray-700' : result.is_correct ? 'text-emerald-800' : 'text-rose-700')}>
+          <h1 className="flex items-center gap-2"><Icon size="1.15em" />{skipped ? '미제출' : result.is_correct ? '맞혔어요!' : '아쉬워요, 오답!'}</h1>
+          <p>+{(result.points ?? 0).toLocaleString('ko-KR')}점</p>
+        </div>
+        <div className="grid gap-2 font-bold whitespace-pre-line wrap-anywhere">
+          <p className="text-lg sm:text-xl">{result.prompt}</p>
+          <p className="text-gray-600">{skipped ? '제출한 답이 없어요.' : '내 답 · ' + result.selected_text}</p>
+        </div>
+        <PersonalStats result={result} />
+        <AnswerHistory marks={result.marks} />
+        <p className="text-center text-sm font-semibold text-gray-600">선생님이 진행하면 화면이 자동으로 바뀌어요.</p>
+      </section>
+      <Leaderboard players={props.players} limit={5} />
+    </div>
   )
 }
 
 function PlayerRoom({ pin, userId }: { pin: string; userId: string }) {
-  const { room, players, kicked, error, loading } = useRoom(pin)
+  const { room, players, kicked, error, loading, refresh, offline } = useRoom(pin)
+  const screen = room && stage[room.status]
+  const roundKey = screen + '-' + room?.current_question_index
+  useEffect(() => { window.scrollTo(0, 0) }, [roundKey])
+
   if (kicked) return <main className="panel m-auto p-7 text-center">
     <p className="mb-5 font-bold" role="alert">선생님이 이 방에서 내보냈어요.</p>
     <Link className="btn" to="/">홈으로</Link>
   </main>
-  if (loading) return <p role="status" className="m-auto">방을 확인하는 중…</p>
-  if (error) return <p className="error m-auto" role="alert">{error}</p>
-  if (!room) return <Navigate replace to={'/?pin=' + pin} />
-  if (room.host_id === userId) return <Navigate replace to={'/teacher/room/' + pin} />
+  if (!room && !loading && !error) return <Navigate replace to={'/?pin=' + pin} />
+  if (room?.host_id === userId) return <Navigate replace to={'/teacher/room/' + pin} />
 
-  if (room.status === 'finished') return (
-    <main className="mx-auto grid w-full max-w-6xl gap-6 px-5 py-8">
-      <h1 className="text-3xl font-black">퀴즈가 끝났어요!</h1>
-      <FinalResults players={players} />
-      <Link className="btn justify-self-center" to="/">홈으로</Link>
-    </main>
-  )
   return (
-    <main className={'mx-auto grid w-full items-start gap-6 px-5 py-10 ' +
-      (room.status === 'revealed' ? 'max-w-5xl md:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]' : 'max-w-2xl')}>
-      <section className="panel grid min-w-0 gap-5 p-6 sm:p-8">
-        <h1 className="font-bold text-brand">방 PIN {pin} {room.status !== 'waiting' && ' · 문제 ' + (room.current_question_index + 1)}</h1>
-        {room.status === 'waiting' && <>
-          <h2 className="text-2xl font-black">입장 완료!</h2>
-          <p>선생님이 퀴즈를 시작하면 여기에 문제가 나타나요.</p>
-          <div className="flex gap-2 flex-wrap">
-            {players.map(p => <span key={p.player_id} className={'rounded-xl font-bold p-3 wrap-anywhere ' +
-              (p.player_id === userId ? 'bg-brand text-white' : 'bg-violet-100')}>{p.nickname}</span>)}
-          </div>
-        </>}
-        {room.status === 'playing' && <Round key={room.current_question_index} roomId={room.id} />}
-        {room.status === 'revealed' && <RevealedAnswer key={room.current_question_index} roomId={room.id} userId={userId} />}
-      </section>
-      {room.status === 'revealed' && <Leaderboard players={players} />}
+    <main className={'mx-auto grid w-full gap-5 px-4 pt-3 pb-10 sm:px-6 sm:pt-7 ' +
+      (screen === 'finished' ? 'max-w-6xl' : 'max-w-5xl')}>
+      {(offline || error) && (
+        <div role="status" className="flex flex-wrap items-center justify-center gap-2 rounded-xl border-2 bg-amber-100 p-3 font-bold">
+          <WifiOff size={18} />{offline ? '인터넷에 연결되면 자동으로 이어집니다.' : '방 정보를 다시 확인하고 있어요.'}
+          {!offline && <button className="underline" onClick={refresh}>다시 연결</button>}
+        </div>
+      )}
+      {loading || !room || (error && !players.length && screen !== 'question')
+        ? <p role="status" className="text-center">방을 확인하는 중…</p>
+        : screen === 'waiting' ? <Waiting pin={pin} players={players} userId={userId} />
+        : screen === 'question' ? <StudentQuestion key={roundKey} room={room} refresh={refresh} offline={offline} />
+        : <Results key={roundKey} room={room} refresh={refresh} players={players} />}
     </main>
   )
 }
