@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 400" width="560" height="400" shape-rendering="crispEdges">
+<defs><path id="star" fill="#fff6b0" d="M-1-8h2v5h2v2h4v2H3v2H1v5h-2V3h-2V1h-4v-2h4v-2h2z"/></defs>
+<use href="#star" x="104" y="133"/><use href="#star" x="459" y="317"/>
+<path fill="#b0e2ff" d="M277 67h2v4h4v2h-4v4h-2v-4h-4v-2h4zm-70 172h2v4h4v2h-4v4h-2v-4h-4v-2h4zm188-39h2v3h3v2h-3v3h-2v-3h-3v-2h3zM32 300h2v3h3v2h-3v3h-2v-3h-3v-2h3z"/>
+</svg>

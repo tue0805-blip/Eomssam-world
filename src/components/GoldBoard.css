@@ -1,7 +1,7 @@
 .gold-board-scroll { max-height: 60svh; scrollbar-gutter: stable; }
 @media (min-width: 1024px) {
-  .gold-board-scroll { height: max(18rem, calc(100svh - 26rem)); max-height: none; }
-  :fullscreen .gold-board-scroll { height: max(18rem, calc(100svh - 22rem)); }
+  .gold-board-scroll { height: max(18rem, calc(100svh - 23.5rem)); max-height: none; }
+  :fullscreen .gold-board-scroll { height: max(18rem, calc(100svh - 19rem)); }
 }
 @media (prefers-reduced-motion: no-preference) {
   .gold-board-change { animation: gold-board-in .24s ease-out; }
@@ -10,3 +10,14 @@
     to { opacity: 1; transform: translateY(0); }
   }
 }
+.gold-clock {
+  box-shadow: 0 4px #05081e, inset 0 3px #2e385e;
+  border: 2px solid #5769a2;
+}
+.gold-clock [role="timer"] {
+  font-family: var(--font-arcade);
+  font-size: clamp(24px, 4.5vw, 68px);
+  font-weight: 400;
+  text-shadow: 0 4px #713345;
+}
+.gold-board-scroll { scrollbar-color: #667aba #111735; }

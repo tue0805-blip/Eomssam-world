@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
-import { ArrowLeft, ChartNoAxesColumn, Coins, Download, ListChecks, Target, Trophy, Users } from 'lucide-react'
+import { ArrowLeft, ChartNoAxesColumn, Download, ListChecks, Target, Users } from 'lucide-react'
+import { PixelCoin, PixelCrown } from '../components/pixel/PixelIcons'
 import { Link, useParams } from 'react-router-dom'
 import { accuracy, attempts, reportCsv, seconds, type ClassicReport, type RoomReport } from '../lib/report'
 import { errorText, getClient } from '../lib/supabase'
@@ -8,7 +9,7 @@ function downloadReport(report: RoomReport) {
   const blob = new Blob([reportCsv(report)], { type: 'text/csv;charset=utf-8' })
   const link = document.createElement('a')
   link.href = URL.createObjectURL(blob)
-  link.download = `quizpop-${report.pin}.csv`
+  link.download = `Eomssam-world-${report.pin}.csv`
   link.click()
   setTimeout(() => URL.revokeObjectURL(link.href), 1000)
 }
@@ -21,14 +22,14 @@ function PlayerTable(report: RoomReport) {
   const { players } = report
   const gold = report.game_mode === 'gold_quest'
   return (
-    <section className="panel min-w-0 overflow-hidden">
+    <section className="panel min-w-0 overflow-hidden p-1">
       <h2 className="flex items-center gap-2 p-4 text-xl font-extrabold sm:p-6 sm:text-2xl">
-        <Trophy className="fill-amber-300" /> 학생별 결과
+        <PixelCrown size={28} /> 학생별 결과
       </h2>
       {!players.length ? <p className="px-5 pb-6">참가한 학생이 없어요.</p> : <>
         <div className="max-h-[34rem] overflow-auto">
           <table aria-label="학생별 결과" className="w-full text-right text-sm tabular-nums sm:text-base">
-            <thead className={'sticky top-0 text-xs text-gray-700 sm:text-sm ' + (gold ? 'bg-amber-100' : 'bg-violet-50')}>
+            <thead className="sticky top-0 text-sm">
               <tr>
                 <th className="py-3 pl-3 text-left sm:pl-6">순위 · 닉네임</th>
                 <th className="px-1">{gold ? '최종 골드' : '최종 점수'}</th>
@@ -36,29 +37,29 @@ function PlayerTable(report: RoomReport) {
                 <th className="pr-3 pl-1 sm:pr-6">{gold ? '정답률' : <>평균 응답<span className="hidden sm:inline"> 시간</span></>}</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-gray-200">
+            <tbody className="divide-y divide-line">
               {players.map((player, i) => (
-                <tr key={player.player_id} className="hover:bg-violet-50">
+                <tr key={player.player_id} className="hover:bg-well">
                   <th scope="row" className="py-3 pl-3 text-left sm:pl-6">
                     <div className="flex items-center gap-1.5 sm:gap-3">
-                      <span className={`min-w-6 rounded-lg p-1 text-center text-xs sm:min-w-8 sm:text-sm ${i < 3 ? 'bg-amber-200' : 'bg-gray-100'}`}>
+                      <span className="rank-chip">
                         {i + 1}
                       </span>
                       <span className="wrap-anywhere">{player.nickname}</span>
                     </div>
                   </th>
                   {'gold' in player ? <>
-                    <td className="px-1 font-extrabold whitespace-nowrap text-amber-800">{player.gold.toLocaleString('ko-KR')}G</td>
+                    <td className="px-1 font-extrabold whitespace-nowrap text-gold">{player.gold.toLocaleString('ko-KR')}G</td>
                     <td className="px-1 font-semibold">{attempts(player)}</td>
                     <td className="py-2 pr-3 pl-1 font-bold sm:pr-6">
                       {percent(accuracy(player.correct_count, attempts(player)))}
-                      {!!attempts(player) && <span className="block text-xs font-medium text-gray-600">{player.correct_count}/{attempts(player)}</span>}
+                      {!!attempts(player) && <span className="block text-xs font-medium text-muted">{player.correct_count}/{attempts(player)}</span>}
                     </td>
                   </> : !gold && <>
                     <td className="px-1 font-extrabold text-brand">{player.score.toLocaleString('ko-KR')}</td>
                     <td className="px-1 py-2 font-bold">
                       {percent(accuracy(player.correct_count, report.question_count))}
-                      {!!report.question_count && <span className="block text-xs font-medium text-gray-600">{player.correct_count}/{report.question_count}</span>}
+                      {!!report.question_count && <span className="block text-xs font-medium text-muted">{player.correct_count}/{report.question_count}</span>}
                     </td>
                     <td className="pr-3 pl-1 font-semibold sm:pr-6">
                       {player.avg_response_ms === null ? '—' : `${seconds(player.avg_response_ms)}초`}
@@ -69,7 +70,7 @@ function PlayerTable(report: RoomReport) {
             </tbody>
           </table>
         </div>
-        <p className="border-t border-gray-200 p-4 text-sm text-gray-600 sm:px-6">
+        <p className="border-t border-line p-4 text-sm text-muted sm:px-6">
           {gold ? '정답률은 학생마다 푼 문항 중 맞힌 비율이에요. 한 문제도 풀지 않으면 —로 표시해요.'
             : '미제출은 오답으로 계산해요. 평균 응답 시간은 기록이 있는 답안만 반영해요.'}
         </p>
@@ -92,7 +93,7 @@ function QuestionChart({ players, questions }: ClassicReport) {
           <ChartNoAxesColumn strokeWidth={3} className="text-brand" /> 문항별 정답률
         </h2>
         {!!players.length && sorted.length > 1 && (
-          <select aria-label="문항 정렬" className="rounded-xl border-2 bg-white px-2 py-2 text-sm font-bold"
+          <select aria-label="문항 정렬" className="border-2 bg-well px-2 py-2 text-sm font-bold"
             value={hardestFirst ? 'accuracy' : 'position'} onChange={e => setHardestFirst(e.target.value === 'accuracy')}>
             <option value="accuracy">정답률 낮은 순</option>
             <option value="position">문항 번호순</option>
@@ -101,7 +102,7 @@ function QuestionChart({ players, questions }: ClassicReport) {
       </div>
       {!questions.length ? <p className="mt-4">진행한 문항이 없어요.</p> :
         !players.length ? <p className="mt-4">참가자가 없어 정답률을 계산할 수 없어요.</p> : <>
-          <p className="mt-3 text-sm text-gray-600">정답률 50% 미만인 문항에 <strong className="text-rose-700">복습</strong> 표시를 했어요.</p>
+          <p className="mt-3 text-sm text-muted">정답률 50% 미만인 문항에 <strong className="text-alert">복습</strong> 표시를 했어요.</p>
           <ol className="mt-5 space-y-6">
             {sorted.map(q => {
               const rate = accuracy(q.correct_count, players.length)
@@ -110,13 +111,13 @@ function QuestionChart({ players, questions }: ClassicReport) {
                 <li key={q.position}>
                   <div className="mb-2 flex items-center gap-2 text-sm font-bold tabular-nums">
                     <span className="text-brand">Q{q.position + 1}</span>
-                    {review && <span className="rounded-md bg-rose-100 px-2 py-0.5 text-xs text-rose-800">복습</span>}
-                    <span className="ml-auto text-gray-600">{q.correct_count}/{players.length}명</span>
-                    <strong className={`text-lg ${review ? 'text-rose-700' : 'text-brand'}`}>{percent(rate)}</strong>
+                    {review && <span className="bg-crimson/15 px-2 py-0.5 text-xs text-alert">복습</span>}
+                    <span className="ml-auto text-muted">{q.correct_count}/{players.length}명</span>
+                    <strong className={`text-lg ${review ? 'text-alert' : 'text-brand'}`}>{percent(rate)}</strong>
                   </div>
                   <p className="mb-3 font-semibold whitespace-pre-line wrap-anywhere">{q.prompt}</p>
-                  <div aria-hidden="true" className="h-3 overflow-hidden rounded-full bg-gray-100">
-                    <div className={`h-full rounded-full ${review ? 'bg-rose-500' : 'bg-brand'}`} style={{ width: percent(rate) }} />
+                  <div aria-hidden="true" className="h-3 overflow-hidden bg-well">
+                    <div className={`h-full ${review ? 'bg-crimson/100' : 'bg-brand'}`} style={{ width: percent(rate) }} />
                   </div>
                 </li>
               )
@@ -163,16 +164,16 @@ function Report({ roomId }: { roomId: string }) {
       <div className="mb-6 flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
         <div className="min-w-0">
           <p className="mb-2 font-extrabold text-brand">{gold && '골드 퀘스트 · '}결과 리포트 · PIN {report.pin}</p>
-          <h1 className="text-3xl font-black wrap-anywhere sm:text-4xl">{report.title}</h1>
+          <h1 className="font-sans text-3xl font-black wrap-anywhere sm:text-4xl">{report.title}</h1>
         </div>
         <button type="button" className="btn shrink-0" onClick={() => downloadReport(report)}>
           <Download size={20} /> CSV 내보내기
         </button>
       </div>
-      <div className="mb-6 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm font-bold sm:text-base">
+      <div className="report-summary mb-6 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm font-bold sm:text-base">
         <span className="flex items-center gap-1.5"><Users size={18} /> 참가 {report.players.length}명</span>
         {gold && <span className="flex items-center gap-1.5">
-          <Coins size={18} className="fill-amber-300" /> 총 골드 {report.players.reduce((sum, p) => sum + p.gold, 0).toLocaleString('ko-KR')}G
+          <PixelCoin size={22} /> 총 골드 {report.players.reduce((sum, p) => sum + p.gold, 0).toLocaleString('ko-KR')}G
         </span>}
         <span className="flex items-center gap-1.5">
           <ListChecks size={18} /> {gold ? '총 풀이 ' + total.toLocaleString('ko-KR') : report.question_count}문항

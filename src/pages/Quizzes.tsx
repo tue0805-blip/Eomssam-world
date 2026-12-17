@@ -1,6 +1,7 @@
 import { useState } from 'react'
-import { ArrowLeft, BookOpen, Pencil, Play, Plus, Trash2 } from 'lucide-react'
+import { ArrowLeft, Pencil, Play, Plus, Trash2 } from 'lucide-react'
 import { Link } from 'react-router-dom'
+import { PixelFlask } from '../components/pixel/PixelIcons'
 import QuizEditor, { type QuizDraft } from '../components/QuizEditor'
 import { useCreateRoom, useQuizzes, type QuizSummary } from '../lib/quizzes'
 import { errorText, getClient } from '../lib/supabase'
@@ -53,12 +54,12 @@ export default function Quizzes() {
           <Plus size={20}/> 새 퀴즈
         </button>
       </div>
-      {notice && <p role="status" className="mb-5 font-bold text-emerald-800">{notice}</p>}
+      {notice && <p role="status" className="mb-5 font-bold text-mint">{notice}</p>}
       {message && <p role="alert" className="error mb-5">{message}</p>}
       {loading ? <p role="status">목록을 불러오는 중…</p> :
         !quizzes.length && !error ? (
           <section className="panel grid justify-items-center text-center gap-4 p-10">
-            <BookOpen size={52} className="text-brand" />
+            <PixelFlask size={64} />
             <h2 className="text-2xl font-black">첫 퀴즈를 만들어 보세요.</h2>
             <p>새 퀴즈를 열고 문제를 직접 입력하거나 CSV 파일에서 불러올 수 있어요.</p>
           </section>
@@ -66,17 +67,17 @@ export default function Quizzes() {
           <ul className="grid gap-5">
             {quizzes.map(quiz => (
               <li key={quiz.id} className="panel flex flex-wrap items-center gap-4 p-5 sm:p-6">
-                <span className="grid size-12 place-items-center rounded-2xl bg-violet-100 text-brand">
-                  <BookOpen />
+                <span className="grid size-12 place-items-center bg-plasma/15 text-brand">
+                  <PixelFlask size={32} />
                 </span>
                 <div className="min-w-0 flex-1">
-                  <h2 className="font-extrabold text-xl wrap-anywhere">{quiz.title}</h2>
-                  <p className="font-semibold text-gray-600">{quiz.questions[0]?.count ?? 0}문항</p>
+                  <h2 className="font-sans font-extrabold text-xl wrap-anywhere">{quiz.title}</h2>
+                  <p className="font-semibold text-muted">{quiz.questions[0]?.count ?? 0}문항</p>
                 </div>
-                <div className="flex w-full items-center justify-between gap-3 sm:w-auto sm:gap-6">
+                <div className="flex w-full flex-wrap items-center justify-between gap-2 sm:w-auto sm:gap-6">
                   <button className="inline-flex items-center gap-1.5 py-3 font-bold hover:text-brand" disabled={disabled}
                     onClick={() => edit(quiz)}><Pencil size={17}/> 편집</button>
-                  <button className="inline-flex items-center gap-1.5 py-3 font-bold text-rose-700" disabled={disabled}
+                  <button className="inline-flex items-center gap-1.5 py-3 font-bold text-alert" disabled={disabled}
                     onClick={() => remove(quiz)}><Trash2 size={17}/> 삭제</button>
                   <button className="btn" disabled={disabled || !quiz.questions[0]?.count} onClick={() => creation.createRoom(quiz.id)}>
                     <Play size={17}/> 방 열기

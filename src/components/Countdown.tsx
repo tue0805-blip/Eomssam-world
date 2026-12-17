@@ -28,7 +28,7 @@ export default function Countdown({ startedAt, seconds }: { startedAt: string | 
   }, [startedAt, seconds])
   return (
     <span role="timer" className={'inline-flex items-center gap-2 font-black tabular-nums ' +
-      (left !== null && left < 6 ? 'text-rose-700' : '')}>
+      (left !== null && left < 6 ? 'text-alert' : '')}>
       <Timer size="1em" />
       {left === null ? '제한 시간 ' + seconds + '초' : left === 0 ? '시간 종료' : left + '초'}
     </span>

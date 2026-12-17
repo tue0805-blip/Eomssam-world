@@ -1,7 +1,7 @@
 import { lazy, StrictMode, Suspense } from 'react'
 import { createRoot } from 'react-dom/client'
 import { createBrowserRouter, Link, Navigate, Outlet, RouterProvider, useLocation } from 'react-router-dom'
-import '@fontsource-variable/nunito'
+import '@fontsource/press-start-2p/latin-400.css'
 import 'pretendard/dist/web/variable/pretendardvariable.css'
 import './styles.css'
 import Header from './components/Header'

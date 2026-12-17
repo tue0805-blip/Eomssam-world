@@ -12,10 +12,10 @@ const sampleUrl = 'data:text/csv;charset=utf-8,' + encodeURIComponent(sampleCsv)
 
 function PreviewTable({ rows }: { rows: CsvPreview['rows'] }) {
   return (
-    <div className="max-h-[45svh] overflow-auto rounded-xl border-2 border-ink" tabIndex={0}>
+    <div className="max-h-[45svh] overflow-auto border-2 border-line" tabIndex={0}>
       <table className="w-full min-w-225 text-left text-sm [&_th]:p-3 [&_td]:p-3 [&_td]:wrap-anywhere">
         <caption className="sr-only">CSV 문항별 검증 결과</caption>
-        <thead className="sticky top-0 bg-ink text-white">
+        <thead className="sticky top-0 bg-well text-white">
           <tr>
             <th scope="col">행</th>
             <th scope="col">검사 결과</th>
@@ -24,16 +24,16 @@ function PreviewTable({ rows }: { rows: CsvPreview['rows'] }) {
         </thead>
         <tbody>
           {rows.map(({ cells, question, errors }, index) => (
-            <tr key={index} className={'border-t border-gray-200 align-top ' + (errors.length ? 'bg-rose-50' : '')}>
+            <tr key={index} className={'border-t border-line align-top ' + (errors.length ? 'bg-crimson/10' : '')}>
               <th scope="row">{index + 2}</th>
               <td className="max-w-44">
                 {errors.length
                   ? errors.map(error => <p key={error} className="error">{error}</p>)
-                  : <span className="font-bold text-emerald-800">정상</span>}
+                  : <span className="font-bold text-mint">정상</span>}
               </td>
               {columns.map((column, i) => (
                 <td key={column} className={'max-w-56 whitespace-pre-wrap ' +
-                  (i >= 1 && i <= 4 && i === question.correct_index + 1 ? 'bg-violet-100 font-bold text-brand' : '')}>
+                  (i >= 1 && i <= 4 && i === question.correct_index + 1 ? 'bg-plasma/15 font-bold text-brand' : '')}>
                   {cells[i] || '—'}
                 </td>
               ))}
@@ -77,15 +77,15 @@ export default function CsvImport({ onImport, remaining = 200 }: Props) {
           if (file) void readFile(file)
         }}
       />
-      <button type="button" className="inline-flex items-center gap-2 rounded-xl border-2 border-ink bg-white px-3 py-2 text-sm font-bold hover:bg-violet-50"
+      <button type="button" className="inline-flex items-center gap-2 border-2 border-line bg-well px-3 py-2 text-sm font-bold hover:border-brand"
         disabled={busy} onClick={() => input.current?.click()}>
         <FileUp size={17} />{busy ? '읽는 중…' : 'CSV 업로드'}
       </button>
-      <a href={sampleUrl} download="quizpop-sample.csv" className="inline-flex items-center gap-1.5 py-2 text-sm font-bold text-brand hover:underline">
+      <a href={sampleUrl} download="Eomssam-world-sample.csv" className="inline-flex items-center gap-1.5 py-2 text-sm font-bold text-brand hover:underline">
         <Download size={16} />샘플 CSV 다운로드
       </a>
 
-      <dialog ref={dialog} className="panel m-auto w-[min(94%,70rem)] p-4 text-ink backdrop:bg-ink/40 sm:p-7"
+      <dialog ref={dialog} className="panel m-auto w-[min(94%,70rem)] p-4 text-ink backdrop:bg-night/90 sm:p-7"
         aria-labelledby="csv-title" onClose={() => setPreview({ rows: [] })}>
         <div className="mb-3 flex items-center justify-between">
           <h2 id="csv-title" className="text-xl font-extrabold sm:text-2xl">CSV 미리보기</h2>

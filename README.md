@@ -1,4 +1,4 @@
-# QuizPop
+# Eomssam-world · SCIENCE PIXEL ARENA
 
 교사가 방을 열고 문항을 진행하면 학생이 6자리 방 PIN으로 참여하는 실시간 퀴즈입니다. React, TypeScript, Vite, Tailwind CSS, React Router와 Supabase를 사용합니다.
 

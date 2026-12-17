@@ -5,7 +5,7 @@ export default function RoomPin({ value, onChange }: { value: string; onChange: 
   const [position, setPosition] = useState(0)
   return (
     <label className="block">
-      방 PIN
+      방 PIN <small className="pin-hint">숫자 6자리</small>
       <span className="pin-boxes">
         <input type="text" aria-label="방 PIN 6자리" name="room-pin" inputMode="numeric"
           autoComplete="off" pattern="[0-9]{6}" title="숫자 6자리를 입력하세요" required

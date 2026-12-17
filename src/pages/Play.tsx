@@ -1,7 +1,9 @@
 import { lazy, useEffect } from 'react'
 import { Link, Navigate, useParams } from 'react-router-dom'
-import { ChevronDown, CircleCheck, CircleMinus, CircleX, Flame, Users, WifiOff } from 'lucide-react'
+import { ChevronDown, CircleCheck, CircleMinus, CircleX, Users, WifiOff } from 'lucide-react'
 import Leaderboard, { FinalResults } from '../components/Leaderboard'
+import { ClassicHud } from '../components/PlayerHud'
+import { PixelExplorer, PixelFlask, PixelHeart } from '../components/pixel/PixelIcons'
 import StudentQuestion from '../components/StudentQuestion'
 import { useUser } from '../lib/auth'
 import { readSummary, stage, useSnapshot, type PlayProps, type Summary } from '../lib/play'
@@ -12,17 +14,19 @@ const GoldPlay = lazy(() => import('../components/GoldPlay'))
 function Waiting({ room, players, userId }: { room: Room; players: Player[]; userId: string }) {
   const me = players.find(p => p.player_id === userId)
   return (
-    <section className="panel mx-auto max-w-lg p-6 text-center sm:p-9">
+    <section className="panel mx-auto w-full max-w-xl p-6 text-center sm:p-9">
       <div className="flex items-center justify-between gap-2 font-extrabold sm:text-lg">
         <span className="text-brand">방 PIN {room.pin}</span>
         <span className="flex items-center gap-2" aria-live="polite"><Users size={21} /> 참가 {players.length}명</span>
       </div>
-      <img className="mx-auto my-5 w-60 max-w-full sm:w-72" src="/star.svg" alt="" />
-      <h1 className="text-3xl font-black sm:text-4xl">입장 완료!</h1>
+      <div aria-hidden="true" className="lab-bench">
+        <PixelExplorer size={64} /><PixelFlask size={108} /><PixelExplorer size={64} />
+      </div>
+      <h1 className="text-2xl font-black sm:text-4xl">실험실 <span>입장 완료!</span></h1>
       {me && <p className="mt-4 text-xl font-bold wrap-anywhere"><strong className="text-brand">{me.nickname}</strong>님, 반가워요!</p>}
-      <p className="mt-2 font-medium text-gray-600">선생님이 시작하면 첫 문제가 나타나요.</p>
+      <p className="mt-2 font-medium text-muted">마스터가 시작할 때까지 대기 중…</p>
       {room.game_mode === 'gold_quest' && (
-        <p className="mt-4 rounded-xl bg-amber-100 p-3 font-bold">
+        <p className="mt-4 bg-gold/15 p-3 font-bold">
           골드 퀘스트 · {room.duration_sec / 60}분<br />
           정답을 맞히고 보물상자를 열어 골드를 모아요.
           {room.allow_steal_swap && ' 뺏기와 바꾸기도 가능해요!'}
@@ -36,22 +40,22 @@ function PersonalStats({ result }: { result: Summary }) {
   const final = result.status === 'finished'
   const accuracy = result.question_count ? Math.round(result.correct_count * 1000 / result.question_count) / 10 : null
   return (
-    <dl className={'grid gap-2 rounded-2xl bg-violet-50 py-4 text-center font-bold ' +
+    <dl className={'grid gap-2 bg-well py-4 text-center font-bold ' +
       (final ? 'grid-cols-3' : 'grid-cols-2')}>
       <div>
-        <dt className="text-sm text-gray-600 sm:text-base">{final ? '최종 순위' : '내 순위'}</dt>
+        <dt className="text-sm text-muted sm:text-base">{final ? '최종 순위' : '내 순위'}</dt>
         <dd className="mt-1 text-xl font-black tabular-nums sm:text-3xl">{result.rank}위
-          <span className="block text-xs font-semibold text-gray-600 sm:text-sm">전체 {result.player_count}명</span>
+          <span className="block text-xs font-semibold text-muted sm:text-sm">전체 {result.player_count}명</span>
         </dd>
       </div>
       <div>
-        <dt className="text-sm text-gray-600 sm:text-base">총점</dt>
+        <dt className="text-sm text-muted sm:text-base">총점</dt>
         <dd className="mt-1 text-xl font-black text-brand tabular-nums wrap-anywhere sm:text-3xl">{result.score.toLocaleString('ko-KR')}점</dd>
       </div>
       {final && <div>
-        <dt className="text-sm text-gray-600 sm:text-base">정답률</dt>
+        <dt className="text-sm text-muted sm:text-base">정답률</dt>
         <dd className="mt-1 text-xl font-black tabular-nums sm:text-3xl">{accuracy === null ? '—' : accuracy + '%'}
-          <span className="block text-xs font-semibold text-gray-600 sm:text-sm">{result.correct_count} / {result.question_count}문제</span>
+          <span className="block text-xs font-semibold text-muted sm:text-sm">{result.correct_count} / {result.question_count}문제</span>
         </dd>
       </div>}
     </dl>
@@ -67,8 +71,8 @@ function AnswerHistory({ marks }: Pick<Summary, 'marks'>) {
       </summary>
       <ol className="mt-3 flex max-h-56 flex-wrap gap-2 overflow-y-auto">
         {marks.map((mark, index) => (
-          <li key={index} className={'rounded-lg px-2.5 py-1.5 text-sm font-bold ' +
-            (mark === null ? 'bg-gray-100 text-gray-700' : mark ? 'bg-emerald-100 text-emerald-900' : 'bg-rose-100 text-rose-800')}>
+          <li key={index} className={'px-2.5 py-1.5 text-sm font-bold ' +
+            (mark === null ? 'bg-well text-muted' : mark ? 'bg-mint/15 text-mint' : 'bg-crimson/15 text-alert')}>
             {index + 1}번 · {mark === null ? '미제출' : mark ? '정답' : '오답'}
           </li>
         ))}
@@ -101,22 +105,22 @@ function Results(props: PlayProps & { players: Player[] }) {
       <section className="panel grid min-w-0 gap-4 p-5 sm:gap-5 sm:p-7">
         <div className="flex flex-wrap items-center justify-between gap-2 font-bold">
           <span className="text-brand">문제 {result.current_question_index + 1} 결과</span>
-          <span className="flex items-center gap-1 rounded-full bg-amber-100 px-3 py-1 text-amber-950">
-            <Flame size={18} fill="#ff903d" />{result.streak}연속 정답
+          <span className="flex items-center gap-1 bg-gold/15 px-3 py-1 text-gold">
+            <PixelHeart size={18} />{result.streak}연속 정답
           </span>
         </div>
         <div className={'flex flex-wrap items-center justify-between gap-2 text-2xl font-black sm:text-3xl ' +
-          (skipped ? 'text-gray-700' : result.is_correct ? 'text-emerald-800' : 'text-rose-700')}>
+          (skipped ? 'text-muted' : result.is_correct ? 'text-mint' : 'text-alert')}>
           <h1 className="flex items-center gap-2"><Icon size="1.15em" />{skipped ? '미제출' : result.is_correct ? '맞혔어요!' : '아쉬워요, 오답!'}</h1>
           <p>+{(result.points ?? 0).toLocaleString('ko-KR')}점</p>
         </div>
         <div className="grid gap-2 font-bold whitespace-pre-line wrap-anywhere">
-          <p className="text-lg sm:text-xl">{result.prompt}</p>
-          <p className="text-gray-600">{skipped ? '제출한 답이 없어요.' : '내 답 · ' + result.selected_text}</p>
+          <p className="text-lg leading-relaxed sm:text-xl">{result.prompt}</p>
+          <p className="text-muted">{skipped ? '제출한 답이 없어요.' : '내 답 · ' + result.selected_text}</p>
         </div>
         <PersonalStats result={result} />
         <AnswerHistory marks={result.marks} />
-        <p className="text-center text-sm font-semibold text-gray-600">선생님이 진행하면 화면이 자동으로 바뀌어요.</p>
+        <p className="text-center text-sm font-semibold text-muted">선생님이 진행하면 화면이 자동으로 바뀌어요.</p>
       </section>
       <Leaderboard players={props.players} limit={5} />
     </div>
@@ -140,11 +144,12 @@ function PlayerRoom({ pin, userId }: { pin: string; userId: string }) {
     <main className={'mx-auto grid w-full grid-cols-1 items-start gap-5 px-4 pt-3 pb-10 sm:px-6 sm:pt-7 ' +
       (screen === 'finished' ? 'max-w-6xl' : 'max-w-5xl')}>
       {(offline || error) && (
-        <div role="status" className="flex flex-wrap items-center justify-center gap-2 rounded-xl border-2 bg-amber-100 p-3 font-bold">
+        <div role="status" className="flex flex-wrap items-center justify-center gap-2 border-2 bg-gold/15 p-3 font-bold">
           <WifiOff size={18} />{offline ? '인터넷에 연결되면 자동으로 이어집니다.' : '방 정보를 다시 확인하고 있어요.'}
           {!offline && <button className="underline" onClick={refresh}>다시 연결</button>}
         </div>
       )}
+      {room?.game_mode === 'classic' && <ClassicHud key={room.id} room={room} players={players} userId={userId} />}
       {loading || !room || (error && !players.length && screen !== 'question')
         ? <p role="status" className="text-center">방을 확인하는 중…</p>
         : screen === 'waiting' ? <Waiting room={room} players={players} userId={userId} />

@@ -5,30 +5,42 @@
   gap: 6px;
   min-width: 0;
   padding: clamp(10px, 2.5vw, 26px) 2px;
-  border: 2px solid var(--color-ink);
-  border-radius: clamp(12px, 3vw, 22px);
-  background: #f5f3ff;
-  box-shadow: 2px 4px var(--color-ink);
+  border: 2px solid #829acc;
+  background: radial-gradient(ellipse, #384080, #0e163a);
+  box-shadow: inset 0 0 0 3px #111735, 0 4px #050a27;
   touch-action: manipulation;
 }
-.treasure-card.is-chosen, .treasure-card:enabled:hover { background: #ffed9c; }
-.treasure-card.is-chosen { box-shadow: 0 0 0 3px #ffba1b, 2px 5px var(--color-ink); }
-.treasure-card.is-open .treasure-lid { transform: translateY(-18px); }
-.gold-pop { transform: translateX(-50%); }
-.gold-picker { width: min(92vw, 480px); max-height: 85dvh; padding: 0; }
+.treasure-card svg { width: min(90%, 184px); height: auto; }
+.treasure-card.is-chosen, .treasure-card:enabled:hover {
+  background: radial-gradient(ellipse, #965c21, #3b2140);
+  border-color: var(--color-gold);
+  color: #fff9ae;
+}
+.treasure-card.is-chosen { box-shadow: 0 0 0 2px var(--color-gold), 0 5px #16122c; }
+.treasure-card.is-chosen svg { filter: drop-shadow(0 0 10px #ffd16685); }
+.battle-log { background: #501836; box-shadow: inset 5px 0 #ff4d6d, 0 4px #0b1029; }
+.battle-log svg { color: #ffc1d1; }
+.gold-picker { width: min(92vw, 480px); max-height: 85dvh; padding: 6px; }
 .gold-picker[open] { display: grid; grid-template-rows: auto auto minmax(0,1fr); overflow: hidden; }
 @media (prefers-reduced-motion: no-preference) {
   .gold-pop { animation: gold-rise 1.45s ease-out both; }
-  .treasure-card:enabled:hover, .treasure-card.is-chosen { transform: translateY(-4px); }
-  .treasure-card { transition: background .2s, transform .2s; }
-  .is-open .treasure-lid { animation: lift-lid .32s ease-out; }
+  .treasure-card:enabled svg { animation: shake-chest 2.2s steps(2) infinite; }
+  .treasure-card:nth-child(2) svg { animation-delay: .25s; }
+  .treasure-card:nth-child(3) svg { animation-delay: .5s; }
+  .treasure-card:enabled:hover { transform: translateY(-4px); }
+  .is-open .chest-loot { animation: lift-lid .32s steps(5); }
+  @keyframes shake-chest {
+    0%, 20%, 100% { transform: none; }
+    5%, 15% { transform: translateY(-4px) rotate(5deg); }
+    10% { transform: translateY(-4px) rotate(-5deg); }
+  }
   @keyframes lift-lid {
-    from { transform: translateY(0); }
-    65% { transform: translateY(-27px); }
+    from { transform: translateY(4px); }
+    65% { transform: translateY(-2px); }
   }
   @keyframes gold-rise {
-    from { opacity: 0; transform: translate(-50%, 35%) scale(.85); }
-    18%, 75% { opacity: 1; transform: translate(-50%, 12%); }
-    to { opacity: 0; transform: translate(-50%, -10%); }
+    from { opacity: 0; transform: translateY(25%) scale(.85); }
+    18%, 75% { opacity: 1; transform: translateY(0); }
+    to { opacity: 0; transform: translateY(-10%); }
   }
 }

@@ -34,7 +34,7 @@ function QuestionFields({ question: q, change }: {
       </label>
       <div className="flex items-center justify-between gap-3">
         <p className="font-bold">정답 번호를 선택하세요.</p>
-        <select className="rounded-xl border-2 bg-white p-2 font-bold" aria-label="보기 수"
+        <select className="border-2 bg-well p-2 font-bold" aria-label="보기 수"
           value={q.options.length} onChange={e => resize(Number(e.target.value))}>
           {[2, 3, 4].map(count => <option key={count} value={count}>{count}지선다</option>)}
         </select>
@@ -43,12 +43,12 @@ function QuestionFields({ question: q, change }: {
         {q.options.map((text, i) => {
           const correct = q.correct_index === i
           return (
-            <div key={i} className={'flex min-w-0 items-center gap-2 rounded-2xl border-2 p-2 focus-within:border-brand ' +
-              (correct ? 'bg-emerald-50 border-emerald-700' : 'border-gray-300')}>
+            <div key={i} className={'flex min-w-0 items-center gap-2 border-2 p-2 focus-within:border-brand ' +
+              (correct ? 'bg-mint/10 border-mint' : 'border-line')}>
               <button type="button" aria-pressed={correct} aria-label={i + 1 + '번을 정답으로 선택'}
                 onClick={() => change({ correct_index: i })}
-                className={'grid size-10 shrink-0 place-items-center rounded-xl border-2 font-extrabold ' +
-                  (correct ? 'bg-emerald-700 text-white border-emerald-700' : 'hover:bg-violet-100')}>
+                className={'grid size-10 shrink-0 place-items-center border-2 font-extrabold ' +
+                  (correct ? 'bg-mint text-night border-mint' : 'hover:bg-plasma/15')}>
                 {correct ? <Check /> : i + 1}
               </button>
               <input className="h-10 w-full min-w-0 px-1 font-semibold outline-none!" aria-label={'보기 ' + (i + 1)}
@@ -167,7 +167,7 @@ export default function QuizEditor({ initial, onClose }: { initial: QuizDraft; o
           <CsvImport remaining={200 - (placeholder ? 0 : questions.length)}
             onImport={rows => placeholder ? update(rows, 0) : update([...questions, ...rows], questions.length)} />
         </div>
-        {error && <p className="error mb-5 rounded-xl border-2 bg-rose-50 p-3" role="alert">{error}</p>}
+        {error && <p className="error mb-5 border-2 bg-crimson/10 p-3" role="alert">{error}</p>}
         <div className="grid gap-6 items-start lg:grid-cols-[18rem_minmax(0,1fr)]">
           <section className="panel grid min-w-0 gap-4 p-5">
             <div className="flex items-center justify-between">
@@ -183,8 +183,8 @@ export default function QuizEditor({ initial, onClose }: { initial: QuizDraft; o
             <ol className="hidden max-h-96 overflow-auto lg:grid gap-2 min-w-0">
               {questions.map((item, i) => (
                 <li key={i} className="min-w-0">
-                  <button className={'w-full flex gap-3 rounded-xl text-left p-3 font-bold ' +
-                    (active === i ? 'bg-ink text-white' : 'bg-violet-50 hover:bg-violet-100')}
+                  <button className={'w-full flex gap-3 text-left p-3 font-bold ' +
+                    (active === i ? 'bg-plasma/20 text-brand border-l-4 border-brand' : 'bg-well hover:bg-plasma/15')}
                     aria-current={active === i} onClick={() => setActive(i)}>
                     <span>{i + 1}</span><span className="truncate">{item.prompt || '새 문제'}</span>
                   </button>
@@ -199,7 +199,7 @@ export default function QuizEditor({ initial, onClose }: { initial: QuizDraft; o
                 <button className="p-2" aria-label="문항 위로 이동" disabled={!active} onClick={() => move(-1)}><ArrowUp size={21}/></button>
                 <button className="p-2" aria-label="문항 아래로 이동" disabled={active === questions.length - 1}
                   onClick={() => move(1)}><ArrowDown size={21}/></button>
-                <button className="p-2 text-rose-700" aria-label="문항 삭제" onClick={remove}><Trash2 size={21}/></button>
+                <button className="p-2 text-alert" aria-label="문항 삭제" onClick={remove}><Trash2 size={21}/></button>
               </div>
             </div>
             <QuestionFields question={q} change={patch => update(questions.map((item, i) =>

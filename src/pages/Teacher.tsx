@@ -1,14 +1,15 @@
 import { useEffect, useState } from 'react'
-import { ArrowRight, ChartColumn, Check, Coins, DoorOpen, LibraryBig, Plus, Presentation, Timer } from 'lucide-react'
+import { ArrowRight, ChartColumn, Check, LibraryBig, Timer } from 'lucide-react'
 import { Link, Navigate, useSearchParams } from 'react-router-dom'
+import { PixelAtom, PixelBolt, PixelChestClosed, PixelFlask, PixelPlanet } from '../components/pixel/PixelIcons'
 import { useUser } from '../lib/auth'
 import { errorText, getClient } from '../lib/supabase'
 import { useCreateRoom, useQuizzes } from '../lib/quizzes'
 
 const stages = { waiting: '대기 중', playing: '진행 중', revealed: '정답 공개' }
 const modes = [
-  { id: 'classic', title: '클래식 퀴즈', subtitle: '교사 진행', icon: Presentation },
-  { id: 'gold_quest', title: '골드 퀘스트', subtitle: '제한 시간 보물상자', icon: Coins },
+  { id: 'classic', title: '클래식 퀴즈', subtitle: '교사 진행', icon: PixelAtom },
+  { id: 'gold_quest', title: '골드 퀘스트', subtitle: '제한 시간 보물상자', icon: PixelChestClosed },
 ] as const
 const durationOptions = [3, 5, 7, 10, 'custom'] as const
 type Mode = typeof modes[number]['id']
@@ -20,8 +21,8 @@ const roomDate = new Intl.DateTimeFormat('ko-KR', { dateStyle: 'medium', timeSty
 
 function ModeBadge({ mode }: { mode: Mode }) {
   return mode === 'gold_quest'
-    ? <span className="w-fit shrink-0 rounded-md bg-amber-100 px-2 py-1 text-xs font-extrabold text-amber-950">골드 퀘스트</span>
-    : <span className="w-fit shrink-0 rounded-md bg-violet-100 px-2 py-1 text-xs font-extrabold text-violet-900">클래식</span>
+    ? <span className="w-fit shrink-0 bg-gold/15 px-2 py-1 text-xs font-extrabold text-gold">골드 퀘스트</span>
+    : <span className="w-fit shrink-0 bg-plasma/15 px-2 py-1 text-xs font-extrabold text-brand">클래식</span>
 }
 
 function GameSetup({ quizId, creation }: { quizId: string; creation: ReturnType<typeof useCreateRoom> }) {
@@ -45,19 +46,19 @@ function GameSetup({ quizId, creation }: { quizId: string; creation: ReturnType<
             const selected = mode === id
             const isGold = id === 'gold_quest'
             return (
-              <label key={id} className={'grid cursor-pointer content-start gap-1 rounded-2xl border-2 p-3 focus-within:ring-3 focus-within:ring-brand/50 sm:p-4 ' +
-                (selected ? 'border-ink shadow-[3px_3px_var(--color-ink)] ' + (isGold ? 'bg-amber-100' : 'bg-violet-100')
-                  : 'border-gray-200 hover:border-gray-400')}>
+              <label key={id} className={'grid cursor-pointer content-start gap-1 border-2 p-2.5 focus-within:ring-3 focus-within:ring-brand/50 sm:p-4 ' +
+                (selected ? (isGold ? 'border-gold bg-gold/15' : 'border-brand bg-plasma/15')
+                  : 'border-line bg-well hover:border-brand')}>
                 <input type="radio" name="game_mode" value={id} checked={selected} onChange={() => setMode(id)} className="sr-only" />
                 <span className="mb-1 flex items-center justify-between">
-                  <Icon size={28} className={isGold ? 'fill-amber-300' : 'text-brand'} />
-                  <span className={'grid size-5 place-items-center rounded-full border-2 ' +
-                    (selected ? 'border-ink bg-ink text-white' : 'border-gray-300')}>
+                  <Icon size={36} />
+                  <span className={'grid size-5 place-items-center border-2 ' +
+                    (selected ? 'border-ink bg-well text-white' : 'border-line')}>
                     {selected && <Check size={14} strokeWidth={4} />}
                   </span>
                 </span>
                 <strong className="text-base font-extrabold sm:text-lg">{title}</strong>
-                <span className="text-xs font-semibold text-gray-600 sm:text-sm">{subtitle}</span>
+                <span className="text-xs font-semibold text-muted sm:text-sm">{subtitle}</span>
               </label>
             )
           })}
@@ -68,8 +69,8 @@ function GameSetup({ quizId, creation }: { quizId: string; creation: ReturnType<
           <legend className="mb-2 flex items-center gap-1.5 font-bold"><Timer size={18} />제한 시간</legend>
           <div className="grid grid-cols-[repeat(4,minmax(0,1fr))_1.7fr] gap-1.5">
             {durationOptions.map(option => (
-              <label key={option} className={'grid min-h-11 cursor-pointer place-items-center rounded-xl border-2 text-center focus-within:ring-3 focus-within:ring-brand/50 ' +
-                (duration === option ? 'border-ink bg-amber-300' : 'border-gray-200 hover:bg-amber-50')}>
+              <label key={option} className={'grid min-h-11 cursor-pointer place-items-center border-2 text-center focus-within:ring-3 focus-within:ring-brand/50 ' +
+                (duration === option ? 'border-ink bg-gold text-night' : 'border-line hover:bg-gold/10')}>
                 <input type="radio" name="duration" value={option} checked={duration === option}
                   onChange={() => setDuration(option)} className="sr-only" />
                 <span className="text-sm font-bold sm:text-base">{option === 'custom' ? '직접 입력' : option + '분'}</span>
@@ -85,18 +86,18 @@ function GameSetup({ quizId, creation }: { quizId: string; creation: ReturnType<
             </label>
           )}
           <button type="button" role="switch" aria-checked={allowStealSwap} onClick={() => setAllowStealSwap(v => !v)}
-            className="flex min-h-12 items-center justify-between gap-2 rounded-xl bg-amber-50 px-3 font-bold">
+            className="flex min-h-12 items-center justify-between gap-2 bg-gold/10 px-3 font-bold">
             뺏기·바꾸기 허용
-            <span className={'flex h-7 w-12 items-center rounded-full border-2 p-0.5 ' +
-              (allowStealSwap ? 'justify-end bg-amber-300' : 'bg-gray-200')}>
-              <span className="size-5 rounded-full border-2 bg-white" />
+            <span className={'flex h-7 w-12 items-center border-2 p-0.5 ' +
+              (allowStealSwap ? 'justify-end bg-gold text-night' : 'bg-line')}>
+              <span className="size-5 border-2 border-night bg-ink" />
             </span>
           </button>
         </fieldset>
       )}
       {creation.error && <p role="alert" className="error">{creation.error}</p>}
       <button type="submit" className="btn" disabled={creation.creating || !valid}>
-        {creation.creating ? '방을 여는 중…' : '방 열기'} <ArrowRight size={20} />
+        <PixelBolt size={20} />{creation.creating ? '방을 여는 중…' : '방 열기'}
       </button>
     </form>
   )
@@ -124,18 +125,18 @@ function RoomHistory({ userId }: { userId: string }) {
   }, [page, userId])
 
   return (
-    <section className="panel mt-6 grid gap-4 p-6 sm:p-8">
-      <h2 className="flex items-center gap-2 text-2xl font-extrabold"><ChartColumn /> 결과 리포트</h2>
+    <section className="panel grid min-w-0 gap-3 p-5 sm:p-6">
+      <h2 className="flex items-center gap-2 text-2xl font-extrabold"><ChartColumn className="text-brand" /> 결과 리포트</h2>
       {error ? <p role="alert" className="error">{error}</p> : !rooms ? <p role="status">결과 목록을 불러오는 중…</p>
         : !rooms.length && <p>게임이 끝나면 여기에 결과가 표시돼요.</p>}
       {rooms?.slice(0, pageSize).map(room => (
         <Link key={room.id} to={'/teacher/results/' + room.id}
-          className="flex min-w-0 items-center gap-3 rounded-2xl border-2 p-4 hover:bg-violet-50">
-          <span className="flex min-w-0 flex-1 flex-col gap-1 sm:flex-row sm:items-center sm:gap-4">
+          className="lab-entry flex min-w-0 items-center gap-3 border-2 p-3">
+          <span className="grid min-w-0 flex-1 grid-cols-[auto_minmax(0,1fr)] items-center gap-x-2 gap-y-1">
             <ModeBadge mode={room.game_mode} />
             <strong className="truncate">{room.quiz_sets.title}</strong>
-            <span className="shrink-0 font-bold text-brand">PIN {room.pin}</span>
-            <time className="shrink-0 text-sm text-ink/75 sm:ml-auto" dateTime={room.created_at}>
+            <span className="shrink-0 text-sm font-bold text-brand">PIN {room.pin}</span>
+            <time className="text-xs text-muted sm:text-sm" dateTime={room.created_at}>
               {roomDate.format(new Date(room.created_at))} 개설
             </time>
           </span>
@@ -177,14 +178,17 @@ export default function Teacher() {
   if (oldPin && /^\d{6}$/.test(oldPin)) return <Navigate replace to={'/teacher/room/' + oldPin} />
 
   return (
-    <main className="mx-auto w-full max-w-5xl px-5 py-8">
-      <div className="mb-7 flex items-center gap-4 justify-between flex-wrap">
-        <h1 className="text-3xl sm:text-4xl font-black">교사 대시보드</h1>
-        <Link className="btn secondary" to="/teacher/quizzes"><LibraryBig size={20} /> 퀴즈 관리</Link>
+    <main className="mx-auto w-full max-w-6xl px-5 pt-4 pb-10">
+      <div className="mb-6 flex items-center gap-2 justify-between flex-wrap">
+        <div>
+          <p className="pixel-caption mb-2">LAB MASTER</p>
+          <h1 className="text-2xl sm:text-4xl font-black">교사 대시보드</h1>
+        </div>
+        <Link className="btn secondary" to="/teacher/quizzes"><LibraryBig className="hidden min-[400px]:block" size={20} /> 퀴즈 관리</Link>
       </div>
-      <div className="grid items-start gap-6 lg:grid-cols-[1.15fr_1fr]">
-        <section className="panel grid min-w-0 gap-5 p-4 sm:p-8">
-          <h2 className="flex items-center gap-2 text-2xl font-extrabold"><Plus /> 새 방 열기</h2>
+      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)]">
+        <section className="panel grid min-w-0 gap-4 p-4 sm:p-6">
+          <h2 className="flex items-center gap-2 text-2xl font-extrabold"><PixelFlask size={32}/> 새 방 열기</h2>
           {loading ? <p role="status">퀴즈를 불러오는 중…</p> : error ? <p role="alert" className="error">{error}</p> :
             quizId ? <>
               <label className="grid min-w-0 gap-2">
@@ -203,24 +207,26 @@ export default function Teacher() {
               <Link to="/teacher/quizzes" className="btn">퀴즈 만들기 <ArrowRight size={20} /></Link>
             </>}
         </section>
-        <section className="panel grid min-w-0 gap-4 p-6 sm:p-8">
-          <h2 className="flex items-center gap-2 text-2xl font-extrabold"><DoorOpen /> 열린 방</h2>
-          {roomError ? <p role="alert" className="error">{roomError}</p> :
-            !rooms ? <p role="status">방 목록을 불러오는 중…</p> : !rooms.length && <p>아직 열린 방이 없어요.</p>}
-          {rooms?.map(room => (
-            <Link key={room.pin} to={'/teacher/room/' + room.pin}
-              className="flex min-w-0 items-center justify-between gap-3 rounded-2xl border-2 p-4 hover:bg-violet-50">
-              <span className="grid min-w-0 gap-1">
-                <ModeBadge mode={room.game_mode} />
-                <strong className="block truncate">{quizzes.find(set => set.id === room.quiz_set_id)?.title}</strong>
-                <span className="text-sm font-bold text-brand">PIN {room.pin} · {stages[room.status]}</span>
-              </span>
-              <ArrowRight className="shrink-0" size={20} />
-            </Link>
-          ))}
-        </section>
+        <div className="grid min-w-0 gap-6">
+          <section className="panel grid min-w-0 gap-4 p-5 sm:p-6">
+            <h2 className="flex items-center gap-2 text-2xl font-extrabold"><PixelPlanet size={34}/> 열린 방</h2>
+            {roomError ? <p role="alert" className="error">{roomError}</p> :
+              !rooms ? <p role="status">방 목록을 불러오는 중…</p> : !rooms.length && <p>아직 열린 방이 없어요.</p>}
+            {rooms?.map(room => (
+              <Link key={room.pin} to={'/teacher/room/' + room.pin}
+                className="lab-entry flex min-w-0 items-center justify-between gap-3 border-2 p-4">
+                <span className="grid min-w-0 gap-1">
+                  <ModeBadge mode={room.game_mode} />
+                  <strong className="block truncate">{quizzes.find(set => set.id === room.quiz_set_id)?.title}</strong>
+                  <span className="text-sm font-bold text-brand">PIN {room.pin} · {stages[room.status]}</span>
+                </span>
+                <ArrowRight className="shrink-0" size={20} />
+              </Link>
+            ))}
+          </section>
+          {userId && <RoomHistory key={userId} userId={userId} />}
+        </div>
       </div>
-      {userId && <RoomHistory key={userId} userId={userId} />}
     </main>
   )
 }

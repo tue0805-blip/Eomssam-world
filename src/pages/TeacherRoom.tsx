@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
-import { ArrowLeft, ArrowRight, ChartColumn, Check, Eye, Maximize, Minimize, Play, Trophy, Users, X } from 'lucide-react'
+import { ArrowLeft, ArrowRight, ChartColumn, Check, Eye, Maximize, Minimize, Play, Trophy, X } from 'lucide-react'
 import { QRCodeSVG } from 'qrcode.react'
 import { Link, Navigate, useParams } from 'react-router-dom'
+import { PixelExplorer, PixelFlask } from '../components/pixel/PixelIcons'
 import Countdown from '../components/Countdown'
 import GoldBoard from '../components/GoldBoard'
 import { finishGoldQuest, startGoldQuest } from '../lib/goldQuestApi'
@@ -30,36 +31,36 @@ type Controls = {
 
 function Lobby({ room, players, busy, advance, kick }: Controls & { kick: (player: Player) => void }) {
   return (
-    <div className="grid gap-6 lg:grid-cols-[2fr_3fr]">
-      <section className="panel grid justify-items-center gap-2 p-5 text-center sm:p-7">
-        <h2 className="text-2xl font-black">방 PIN</h2>
+    <div className="lobby grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+      <section className="panel grid min-w-0 justify-items-center content-center gap-3 p-5 text-center sm:p-7">
+        <h2 className="flex items-center gap-2 text-2xl font-black"><PixelFlask size={32} />방 PIN</h2>
         {room.game_mode === 'gold_quest' &&
-          <p className="rounded-xl bg-amber-100 px-3 py-2 font-extrabold">
+          <p className="bg-gold/15 px-3 py-2 font-extrabold">
             골드 퀘스트 · {room.duration_sec / 60}분 · 뺏기와 바꾸기 {room.allow_steal_swap ? '허용' : '꺼짐'}
           </p>}
-        <p className="select-all text-[clamp(2.75rem,7vw,6rem)] leading-none font-black tracking-wider text-brand">{room.pin}</p>
+        <p className="host-pin select-all">{room.pin}</p>
         <QRCodeSVG
           value={window.location.origin + '/play/' + room.pin}
           title="학생 입장 QR 코드" role="img" size={256} marginSize={4}
-          className="h-auto w-[min(64vw,34svh,290px)]"
+          className="join-qr h-auto w-[min(64vw,34svh,290px)]"
         />
-        <p className="text-lg font-bold">QR 코드를 스캔하거나 방 PIN을 입력하세요.</p>
+        <p className="text-base font-bold text-muted sm:text-lg">QR 코드를 스캔하거나 방 PIN을 입력하세요.</p>
       </section>
       <section className="panel flex min-w-0 flex-col gap-6 p-5 sm:p-8">
         <h2 className="flex items-center gap-3 text-2xl font-black sm:text-3xl">
-          <Users size={30} /> 입장한 학생
+          <PixelExplorer size={34} /> 입장한 학생
           <span className="ml-auto text-brand tabular-nums" aria-live="polite">{players.length}명</span>
         </h2>
         {players.length === 0 ? (
-          <p className="my-auto rounded-2xl border-2 border-dashed border-violet-200 px-4 py-12 text-center text-xl font-bold">
+          <p className="my-auto border-2 border-dashed border-line px-4 py-12 text-center text-xl font-bold">
             학생들의 입장을 기다리고 있어요.
           </p>
         ) : (
           <ul className="flex max-h-[42svh] flex-wrap content-start gap-3 overflow-y-auto p-1">
             {players.map(player => (
-              <li key={player.player_id} className="flex max-w-full items-center gap-2 rounded-2xl border-2 bg-violet-50 pl-4 text-xl font-bold">
+              <li key={player.player_id} className="flex max-w-full items-center gap-2 border-2 bg-well pl-4 text-xl font-bold">
                 <span className="wrap-anywhere">{player.nickname}</span>
-                <button type="button" className="rounded-xl p-3 hover:bg-rose-100 hover:text-rose-800" disabled={busy}
+                <button type="button" className="p-3 hover:bg-crimson/15 hover:text-alert" disabled={busy}
                   aria-label={player.nickname + ' 강제 퇴장'} title="강제 퇴장" onClick={() => kick(player)}>
                   <X size={20} strokeWidth={2.5} />
                 </button>
@@ -76,8 +77,6 @@ function Lobby({ room, players, busy, advance, kick }: Controls & { kick: (playe
   )
 }
 
-const optionColors = ['bg-violet-200', 'bg-amber-200', 'bg-sky-200', 'bg-pink-200']
-
 function Round({ room, players, quiz, advance, busy }: Controls & { quiz: Quiz }) {
   const current = room.current_question_index
   const question = quiz.questions.find(q => q.position === current)
@@ -90,26 +89,24 @@ function Round({ room, players, quiz, advance, busy }: Controls & { quiz: Quiz }
     <div className={revealed ? 'grid items-start gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(330px,1fr)]' : ''}>
       <section className="panel grid min-w-0 gap-6 p-5 sm:p-8">
         <div className="flex flex-wrap items-center gap-3 text-lg font-extrabold sm:text-2xl">
-          <span className="rounded-xl bg-ink px-4 py-2 text-white">문제 {current + 1} / {quiz.questions.length}</span>
+          <span className="bg-well px-4 py-2 text-white">문제 {current + 1} / {quiz.questions.length}</span>
           <span>기본 {question.base_points.toLocaleString()}점</span>
           <div className="ml-auto">
-            {revealed ? <span className="text-emerald-800">정답 공개</span> :
+            {revealed ? <span className="text-mint">정답 공개</span> :
               <Countdown startedAt={room.question_started_at} seconds={question.time_limit_seconds} />}
           </div>
         </div>
-        <h2 className="text-[clamp(1.7rem,3.3vw,3.75rem)] leading-tight font-black whitespace-pre-line wrap-anywhere">
+        <h2 className="question-text text-[clamp(1.7rem,3.3vw,3.75rem)] leading-relaxed font-black whitespace-pre-line wrap-anywhere">
           {question.prompt}
         </h2>
         <ol className="grid gap-3 sm:grid-cols-2">
           {question.options.map((option, index) => {
             const correct = revealed && index === question.correct_index
             return (
-              <li key={index} className={`flex min-w-0 items-center gap-3 rounded-2xl border-2 p-4 text-[clamp(1.25rem,2.1vw,2.25rem)] leading-tight font-extrabold ${correct ? 'border-emerald-800 bg-emerald-100 text-emerald-950 ring-2 ring-emerald-800' : ''}`}>
-                <span className={`grid size-10 shrink-0 place-items-center rounded-xl border-2 text-xl lg:size-12 lg:text-2xl ${correct ? 'bg-emerald-800 text-white' : optionColors[index]}`}>
-                  {index + 1}
-                </span>
+              <li key={index} className={'play-choice ' + (correct ? 'correct' : '')}>
+                <span className="choice-number">{index + 1}</span>
                 <span className="wrap-anywhere">{option}</span>
-                {correct && <span className="ml-auto inline-flex shrink-0 items-center gap-1 text-lg font-black text-emerald-800"><Check strokeWidth={3} /> 정답</span>}
+                {correct && <span className="ml-auto inline-flex shrink-0 items-center gap-1 text-base font-black text-mint"><Check strokeWidth={3} /> 정답</span>}
               </li>
             )
           })}
@@ -226,7 +223,7 @@ function HostRoom({ pin }: { pin: string }) {
   const problem = error || message || (!loading && !quizId && '내가 연 방을 찾을 수 없어요.')
   return (
     <main ref={screen} className={fullscreen
-      ? 'overflow-y-auto bg-[#fffbef] p-6 lg:p-10'
+      ? 'overflow-y-auto bg-night p-4 lg:p-8'
       : 'mx-auto w-full max-w-[1500px] px-5 pt-3 pb-10 sm:px-10'}>
       <div className="mb-6 flex flex-wrap items-center gap-4">
         <Link to="/teacher" className="inline-flex items-center gap-1 font-bold hover:text-brand"><ArrowLeft size={20} /> 대시보드</Link>
