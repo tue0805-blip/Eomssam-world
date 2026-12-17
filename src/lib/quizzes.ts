@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { createGoldRoom } from './goldQuestApi'
 import { errorText, getClient } from './supabase'
 
 export type QuizSummary = { id: string; title: string; questions: { count: number }[] }
@@ -27,21 +28,34 @@ export function useQuizzes() {
   return { quizzes, error, loading, refresh }
 }
 
+type GoldSettings = { durationSec: number; allowStealSwap: boolean }
+
+async function createClassicRoom(quizId: string) {
+  const { data, error } = await getClient().rpc('create_game_room', { p_quiz_set_id: quizId })
+    .abortSignal(AbortSignal.timeout(10000))
+  if (error) throw error
+  return data
+}
+
 export function useCreateRoom() {
   const navigate = useNavigate()
   const [creating, setCreating] = useState(false)
   const [error, setError] = useState('')
-  async function createRoom(quizId: string) {
+  async function createRoom(quizId: string, gold?: GoldSettings) {
     if (!quizId || creating) return
     setCreating(true)
     setError('')
-    const result = await getClient().rpc('create_game_room', { p_quiz_set_id: quizId })
-    if (!result.error && /^\d{6}$/.test(result.data)) {
-      navigate('/teacher/room/' + result.data)
-      return
+    try {
+      const pin = gold
+        ? await createGoldRoom(quizId, gold.durationSec, gold.allowStealSwap)
+        : await createClassicRoom(quizId)
+      if (!/^\d{6}$/.test(pin)) throw new Error('pin_unavailable')
+      await navigate('/teacher/room/' + pin)
+    } catch (err) {
+      setError(errorText(err))
+    } finally {
+      setCreating(false)
     }
-    setError(errorText(result.error))
-    setCreating(false)
   }
   return { creating, createRoom, error }
 }

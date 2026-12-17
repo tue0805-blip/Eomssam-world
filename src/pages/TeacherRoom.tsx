@@ -3,6 +3,9 @@ import { ArrowLeft, ArrowRight, ChartColumn, Check, Eye, Maximize, Minimize, Pla
 import { QRCodeSVG } from 'qrcode.react'
 import { Link, Navigate, useParams } from 'react-router-dom'
 import Countdown from '../components/Countdown'
+import GoldBoard from '../components/GoldBoard'
+import { finishGoldQuest, startGoldQuest } from '../lib/goldQuestApi'
+import { useGoldClock, useGoldEvents } from '../lib/useGoldLive'
 import Leaderboard, { FinalResults } from '../components/Leaderboard'
 import { useUser } from '../lib/auth'
 import { errorText, getClient } from '../lib/supabase'
@@ -30,6 +33,10 @@ function Lobby({ room, players, busy, advance, kick }: Controls & { kick: (playe
     <div className="grid gap-6 lg:grid-cols-[2fr_3fr]">
       <section className="panel grid justify-items-center gap-2 p-5 text-center sm:p-7">
         <h2 className="text-2xl font-black">방 PIN</h2>
+        {room.game_mode === 'gold_quest' &&
+          <p className="rounded-xl bg-amber-100 px-3 py-2 font-extrabold">
+            골드 퀘스트 · {room.duration_sec / 60}분 · 뺏기와 바꾸기 {room.allow_steal_swap ? '허용' : '꺼짐'}
+          </p>}
         <p className="select-all text-[clamp(2.75rem,7vw,6rem)] leading-none font-black tracking-wider text-brand">{room.pin}</p>
         <QRCodeSVG
           value={window.location.origin + '/play/' + room.pin}
@@ -127,6 +134,20 @@ function Round({ room, players, quiz, advance, busy }: Controls & { quiz: Quiz }
   )
 }
 
+function GoldHost({ room, players, busy, advance, refresh }: Controls & { refresh: () => void }) {
+  const { seconds, clockError } = useGoldClock(room, refresh, true)
+  const { events, feedError } = useGoldEvents(room)
+  return <>
+    {(clockError || feedError) && room.status === 'playing' && (
+      <p role="status" className="mb-3 text-center font-bold">
+        {clockError ? '남은 시간을 다시 확인하고 있어요.' : '최근 이벤트를 다시 불러오고 있어요.'}
+      </p>
+    )}
+    <GoldBoard players={players} events={events} seconds={seconds} finished={room.status === 'finished'}
+      busy={busy} onFinish={() => advance('finish')} />
+  </>
+}
+
 function HostRoom({ pin }: { pin: string }) {
   const user = useUser()
   const { room, players, error, loading, refresh } = useRoom(pin)
@@ -136,6 +157,7 @@ function HostRoom({ pin }: { pin: string }) {
   const screen = useRef<HTMLElement>(null)
   const [fullscreen, setFullscreen] = useState(false)
   const quizId = room && room.host_id === user?.id ? room.quiz_set_id : undefined
+  const gold = room?.game_mode === 'gold_quest'
 
   useEffect(() => {
     if (document.fullscreenElement) screen.current?.scrollTo(0, 0)
@@ -146,14 +168,14 @@ function HostRoom({ pin }: { pin: string }) {
     if (!quizId) return
     let cancelled = false
     getClient().from('quiz_sets')
-      .select('title, questions(position, prompt, options, correct_index, time_limit_seconds, base_points)')
-      .eq('id', quizId).single().then(({ data, error }) => {
+      .select(gold ? 'title' : 'title, questions(position, prompt, options, correct_index, time_limit_seconds, base_points)')
+      .eq('id', quizId).single<Quiz>().then(({ data, error }) => {
         if (cancelled) return
         if (error) setMessage('퀴즈를 불러오지 못했어요. 새로고침해 주세요.')
         else setQuiz(data)
       })
     return () => { cancelled = true }
-  }, [quizId])
+  }, [quizId, gold])
 
   useEffect(() => {
     const sync = () => setFullscreen(document.fullscreenElement === screen.current)
@@ -174,21 +196,31 @@ function HostRoom({ pin }: { pin: string }) {
     if (!room || busy) return
     if (typeof action !== 'string' && !window.confirm(`${action.nickname} 학생을 강제 퇴장할까요? 이 계정은 이 방에 다시 입장할 수 없어요.`)) return
     if (action === 'finish' && room.status === 'waiting' && !window.confirm('시작하지 않고 방을 종료할까요?')) return
+    if (action === 'finish' && gold && room.status === 'playing' &&
+      !window.confirm('지금 골드 퀘스트를 종료하고 최종 순위를 공개할까요?')) return
     if (action === 'finish' && room.status === 'revealed' && quiz && room.current_question_index + 1 < quiz.questions.length
       && !window.confirm('남은 문제를 건너뛰고 게임을 종료할까요? 종료하면 다시 시작할 수 없어요.')) return
     setMessage('')
     setBusy(true)
-    const db = getClient()
-    const { error } = typeof action !== 'string'
-      ? await db.rpc('kick_player', { p_room_id: room.id, p_player_id: action.player_id })
-      : await db.rpc('advance_room_state', {
-          p_room_id: room.id,
-          p_action: action,
-          p_expected_index: room.current_question_index,
-        })
-    if (error) setMessage(errorText(error))
-    refresh()
-    setBusy(false)
+    try {
+      if (gold && action === 'start') await startGoldQuest(room.id)
+      else if (gold && action === 'finish') await finishGoldQuest(room.id, true)
+      else {
+        const db = getClient()
+        const request = typeof action !== 'string'
+          ? db.rpc('kick_player', { p_room_id: room.id, p_player_id: action.player_id })
+          : db.rpc('advance_room_state', {
+              p_room_id: room.id, p_action: action, p_expected_index: room.current_question_index,
+            })
+        const { error } = await request.abortSignal(AbortSignal.timeout(10000))
+        if (error) throw error
+      }
+    } catch (err) {
+      setMessage(errorText(err))
+    } finally {
+      refresh()
+      setBusy(false)
+    }
   }
 
   const problem = error || message || (!loading && !quizId && '내가 연 방을 찾을 수 없어요.')
@@ -209,10 +241,11 @@ function HostRoom({ pin }: { pin: string }) {
         )}
       </div>
       {problem && <p role="alert" className="error mb-4">{problem}</p>}
-      {!loading && !error && room && quiz && quizId ? (
+      {!loading && room && quizId && (quiz || gold) && (!error || (gold && room.status === 'playing')) ? (
         room.status === 'waiting' ? <Lobby room={room} players={players} busy={busy} advance={run} kick={run} />
+        : gold ? <GoldHost room={room} players={players} busy={busy} advance={run} refresh={refresh} />
         : room.status === 'finished' ? <FinalResults players={players} />
-        : <Round room={room} players={players} busy={busy} advance={run} quiz={quiz} />
+        : quiz && <Round room={room} players={players} busy={busy} advance={run} quiz={quiz} />
       ) : !problem && <p role="status">방을 불러오는 중…</p>}
     </main>
   )

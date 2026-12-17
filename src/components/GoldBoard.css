@@ -1,0 +1,12 @@
+.gold-board-scroll { max-height: 60svh; scrollbar-gutter: stable; }
+@media (min-width: 1024px) {
+  .gold-board-scroll { height: max(18rem, calc(100svh - 26rem)); max-height: none; }
+  :fullscreen .gold-board-scroll { height: max(18rem, calc(100svh - 22rem)); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .gold-board-change { animation: gold-board-in .24s ease-out; }
+  @keyframes gold-board-in {
+    from { opacity: 0; transform: translateY(-5px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+}

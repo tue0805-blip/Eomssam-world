@@ -47,6 +47,12 @@ const messages: Record<string, string> = {
   question_not_active: '현재 문항이 변경되었습니다.',
   invalid_option: '보기를 다시 선택해 주세요.',
   time_expired: '제출 시간이 지났습니다.',
+  invalid_duration: '제한 시간은 1분부터 60분까지 설정할 수 있어요.',
+  invalid_mode: '게임 모드를 확인해 주세요.',
+  stale_attempt: '이미 처리한 문제예요. 현재 문제를 확인하고 있어요.',
+  stale_offer: '이미 처리한 상자예요. 현재 진행 상황을 확인하고 있어요.',
+  invalid_target: '선택할 수 없는 참가자예요. 다른 친구를 선택해 주세요.',
+  time_remaining: '서버에서 남은 시간을 확인하고 있어요.',
   '23505': '이미 제출한 문항입니다.',
 }
 

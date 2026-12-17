@@ -85,7 +85,8 @@ export default function Header() {
           <ol className="space-y-5 leading-relaxed">
             <li><strong>1. 참여 방식을 선택하세요.</strong><br />빠른 입장은 닉네임만 있으면 돼요. 학교에서 계정을 받았다면 학번과 개인 PIN 4자리를 입력하세요.</li>
             <li><strong>2. 방 PIN으로 입장하세요.</strong><br />선생님이 알려 준 숫자 6자리를 입력하고 입장하기를 눌러 주세요.</li>
-            <li><strong>3. 시간 안에 정답을 선택하세요.</strong><br />보기를 누르면 바로 제출돼요. 빠르게 맞히거나 연속으로 맞히면 보너스 점수를 받아요!</li>
+            <li><strong>3. 시간 안에 정답을 선택하세요.</strong><br />보기를 누르면 바로 제출돼요. 클래식 퀴즈에서는 빠르게 맞히거나 연속으로 맞히면 보너스 점수를 받아요.</li>
+            <li><strong>골드 퀘스트에서는?</strong><br />문제를 맞힐 때마다 상자 하나를 골라요. 뺏기나 바꾸기가 나오면 친구 한 명을 선택하세요. 시간이 끝날 때 골드가 가장 많으면 우승이에요!</li>
           </ol>
         </Dialog>
       )}

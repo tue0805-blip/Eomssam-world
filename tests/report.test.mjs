@@ -63,3 +63,34 @@ test('report CSV leaves undefined percentages blank when no students joined', ()
   const rows = readCsv(reportCsv({ players: [], questions: [questions[1]], question_count: 1 }))
   assert.equal(rows[0]['정답률(%)'], '')
 })
+
+test('gold CSV uses each player’s own attempts and never divides by zero', () => {
+  const csv = reportCsv({
+    game_mode: 'gold_quest',
+    players: [
+      { nickname: '한글, "별"', gold: 999999999, correct_count: 2, wrong_count: 1 },
+      { nickname: ' =1+1', gold: 50, correct_count: 0, wrong_count: 5 },
+      { nickname: '새싹', gold: 0, correct_count: 0, wrong_count: 0 },
+    ],
+  })
+  assert.deepEqual([...Buffer.from(csv).subarray(0, 3)], [0xef, 0xbb, 0xbf])
+  const rows = readCsv(csv)
+  assert.equal(rows.length, 3)
+  assert.equal(rows[0]['닉네임'], '한글, "별"')
+  assert.equal(rows[0]['최종 골드(G)'], '999999999')
+  assert.equal(rows[0]['총 풀이 문항 수'], '3')
+  assert.equal(rows[0]['정답 수'], '2')
+  assert.equal(rows[0]['오답 수'], '1')
+  assert.equal(rows[0]['정답률(%)'], '66.7')
+  assert.equal(rows[1]['닉네임'], "' =1+1")
+  assert.equal(rows[1]['순위'], '2')
+  assert.equal(rows[1]['총 풀이 문항 수'], '5')
+  assert.equal(rows[1]['정답률(%)'], '0')
+  assert.equal(rows[2]['총 풀이 문항 수'], '0')
+  assert.equal(rows[2]['정답률(%)'], '')
+})
+
+test('gold CSV preserves column headers when the lobby was closed before anyone joined', () => {
+  const csv = reportCsv({ game_mode: 'gold_quest', players: [] })
+  assert.equal(csv, '\ufeff순위,닉네임,최종 골드(G),총 풀이 문항 수,정답 수,오답 수,정답률(%)')
+})

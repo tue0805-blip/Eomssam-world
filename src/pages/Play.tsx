@@ -1,24 +1,33 @@
-import { useEffect } from 'react'
+import { lazy, useEffect } from 'react'
 import { Link, Navigate, useParams } from 'react-router-dom'
 import { ChevronDown, CircleCheck, CircleMinus, CircleX, Flame, Users, WifiOff } from 'lucide-react'
 import Leaderboard, { FinalResults } from '../components/Leaderboard'
 import StudentQuestion from '../components/StudentQuestion'
 import { useUser } from '../lib/auth'
 import { readSummary, stage, useSnapshot, type PlayProps, type Summary } from '../lib/play'
-import { useRoom, type Player } from '../lib/useRoom'
+import { useRoom, type Player, type Room } from '../lib/useRoom'
 
-function Waiting({ pin, players, userId }: { pin: string; players: Player[]; userId: string }) {
+const GoldPlay = lazy(() => import('../components/GoldPlay'))
+
+function Waiting({ room, players, userId }: { room: Room; players: Player[]; userId: string }) {
   const me = players.find(p => p.player_id === userId)
   return (
     <section className="panel mx-auto max-w-lg p-6 text-center sm:p-9">
       <div className="flex items-center justify-between gap-2 font-extrabold sm:text-lg">
-        <span className="text-brand">방 PIN {pin}</span>
+        <span className="text-brand">방 PIN {room.pin}</span>
         <span className="flex items-center gap-2" aria-live="polite"><Users size={21} /> 참가 {players.length}명</span>
       </div>
       <img className="mx-auto my-5 w-60 max-w-full sm:w-72" src="/star.svg" alt="" />
       <h1 className="text-3xl font-black sm:text-4xl">입장 완료!</h1>
       {me && <p className="mt-4 text-xl font-bold wrap-anywhere"><strong className="text-brand">{me.nickname}</strong>님, 반가워요!</p>}
       <p className="mt-2 font-medium text-gray-600">선생님이 시작하면 첫 문제가 나타나요.</p>
+      {room.game_mode === 'gold_quest' && (
+        <p className="mt-4 rounded-xl bg-amber-100 p-3 font-bold">
+          골드 퀘스트 · {room.duration_sec / 60}분<br />
+          정답을 맞히고 보물상자를 열어 골드를 모아요.
+          {room.allow_steal_swap && ' 뺏기와 바꾸기도 가능해요!'}
+        </p>
+      )}
     </section>
   )
 }
@@ -128,7 +137,7 @@ function PlayerRoom({ pin, userId }: { pin: string; userId: string }) {
   if (room?.host_id === userId) return <Navigate replace to={'/teacher/room/' + pin} />
 
   return (
-    <main className={'mx-auto grid w-full gap-5 px-4 pt-3 pb-10 sm:px-6 sm:pt-7 ' +
+    <main className={'mx-auto grid w-full grid-cols-1 items-start gap-5 px-4 pt-3 pb-10 sm:px-6 sm:pt-7 ' +
       (screen === 'finished' ? 'max-w-6xl' : 'max-w-5xl')}>
       {(offline || error) && (
         <div role="status" className="flex flex-wrap items-center justify-center gap-2 rounded-xl border-2 bg-amber-100 p-3 font-bold">
@@ -138,7 +147,9 @@ function PlayerRoom({ pin, userId }: { pin: string; userId: string }) {
       )}
       {loading || !room || (error && !players.length && screen !== 'question')
         ? <p role="status" className="text-center">방을 확인하는 중…</p>
-        : screen === 'waiting' ? <Waiting pin={pin} players={players} userId={userId} />
+        : screen === 'waiting' ? <Waiting room={room} players={players} userId={userId} />
+        : room.game_mode === 'gold_quest' ?
+          <GoldPlay room={room} players={players} userId={userId} offline={offline} refresh={refresh} />
         : screen === 'question' ? <StudentQuestion key={roundKey} room={room} refresh={refresh} offline={offline} />
         : <Results key={roundKey} room={room} refresh={refresh} players={players} />}
     </main>

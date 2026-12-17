@@ -1,18 +1,27 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useUser } from './auth'
 import { errorText, getClient } from './supabase'
+import { goldRank } from './goldLive'
 
 export type Room = {
   id: string
   pin: string
   quiz_set_id: string
   host_id: string
+  game_mode: 'classic' | 'gold_quest'
+  duration_sec: number
+  allow_steal_swap: boolean
+  ends_at: string | null
   status: 'waiting' | 'playing' | 'revealed' | 'finished'
   current_question_index: number
   question_started_at: string | null
   submitted_count: number
 }
-export type Player = { player_id: string; nickname: string; score: number; streak: number }
+export type Player = {
+  player_id: string; nickname: string; score: number; streak: number
+  gold: number; correct_count: number; wrong_count: number; joined_at: string
+}
+type PlayerRow = Player & { kicked_at: string | null }
 
 export function useRoom(pin: string) {
   const userId = useUser()?.id
@@ -34,6 +43,7 @@ export function useRoom(pin: string) {
     let running = false
     let lastRead = 0
     let current: Room | null = null
+    const changes = new Map<string, PlayerRow>()
     let channel: ReturnType<typeof db.channel> | undefined
     let timer: number | undefined
 
@@ -43,7 +53,7 @@ export function useRoom(pin: string) {
           ({ new: row }) => {
             if (cancelled) return
             // One submission produces two change events. Only the counter needs updating mid-round.
-            if (row.status === 'playing' && current?.status === 'playing' &&
+            if (row.status === 'playing' && current?.status === 'playing' && current.game_mode !== 'gold_quest' &&
                 row.current_question_index === current.current_question_index) {
               if (current.host_id !== userId) return
               current = { ...current, submitted_count: Math.max(current.submitted_count, row.submitted_count) }
@@ -56,6 +66,15 @@ export function useRoom(pin: string) {
           ({ new: row }) => {
             if (cancelled) return
             if ('player_id' in row && row.player_id === userId && row.kicked_at) setKicked(true)
+            if (current?.game_mode === 'gold_quest' && current.status === 'playing' && 'player_id' in row) {
+              // Realtime delivers both sides of a swap. Do not refetch the whole class per event.
+              const updated = row as PlayerRow
+              if (running) changes.set(updated.player_id, updated)
+              setPlayers(list => updated.kicked_at
+                ? list.filter(p => p.player_id !== updated.player_id)
+                : list.map(p => p.player_id === updated.player_id ? updated : p).sort(goldRank))
+              return
+            }
             if (current?.status === 'playing') return
             window.clearTimeout(timer)
             timer = window.setTimeout(reload, 120)
@@ -74,10 +93,11 @@ export function useRoom(pin: string) {
         return
       }
       running = true
+      changes.clear()
       try {
         lastRead = performance.now()
         const result = await db.from('game_rooms')
-          .select('id,pin,quiz_set_id,host_id,status,current_question_index,question_started_at,submitted_count')
+          .select('id,pin,quiz_set_id,host_id,status,current_question_index,question_started_at,submitted_count,game_mode,duration_sec,allow_steal_swap,ends_at')
           .eq('pin', pin).abortSignal(AbortSignal.timeout(10000)).maybeSingle<Room>()
         if (cancelled) return
         if (result.error) throw result.error
@@ -103,7 +123,8 @@ export function useRoom(pin: string) {
         // Identical fallback polls must not interrupt a slow student RPC.
         if (!poll || !sameStep || next.host_id === userId) setRoom(next)
         if (!channel) subscribe(next.id)
-        if (next.status === 'playing' && next.host_id !== userId) {
+        const gold = next.game_mode === 'gold_quest'
+        if (!gold && next.status === 'playing' && next.host_id !== userId) {
           // Students have no roster access until the host reveals the answer.
           setPlayers([])
           failed = false
@@ -111,13 +132,16 @@ export function useRoom(pin: string) {
           return
         }
         const roster = await db.from('room_players')
-          .select('player_id,nickname,score,streak,kicked_at').eq('room_id', next.id)
-          .order('score', { ascending: false }).order('joined_at').order('player_id')
+          .select('player_id,nickname,score,streak,kicked_at,joined_at,gold,correct_count,wrong_count').eq('room_id', next.id)
+          .order(gold ? 'gold' : 'score', { ascending: false }).order('joined_at').order('player_id')
           .abortSignal(AbortSignal.timeout(10000))
         if (cancelled) return
         if (roster.error) throw roster.error
         if (roster.data.some(p => p.player_id === userId && p.kicked_at)) setKicked(true)
-        setPlayers(roster.data.filter(p => !p.kicked_at))
+        // A finished room's final DB snapshot supersedes any in-flight updates.
+        const snapshot = roster.data.map(p => next.status === 'playing' ? changes.get(p.player_id) ?? p : p)
+          .filter(p => !p.kicked_at)
+        setPlayers(gold ? snapshot.sort(goldRank) : snapshot)
         failed = false
         setError('')
       } catch (err) {
