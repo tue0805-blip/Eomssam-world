@@ -9,11 +9,30 @@
 1. Supabase **SQL Editor → New query**에서 [003_student_approval.sql](supabase/migrations/003_student_approval.sql) 전체를 한 번만 실행합니다. 이전 파일은 재실행하지 않습니다. 파일명 앞의 숫자가 결과 리포트와 같지만 **004_gold_quest.sql 다음**에 적용합니다. 이 저장소에서는 SQL Editor를 사용하세요. 같은 번호가 두 개이므로 Supabase CLI의 자동 정렬 및 버전 기록과 맞지 않습니다.
 2. **Authentication → Sign In / Providers**에서 **Allow new users to sign up**, **Email**, **Allow anonymous sign-ins**를 켜고 **Confirm email**을 끈 후 저장합니다. 가상 주소로 인증 메일을 받을 수 없어 필요한 설정이며 프로젝트의 모든 이메일 가입에 적용됩니다. Email의 최소 비밀번호 길이는 6자 이상입니다.
 3. **Database → Publications → supabase_realtime**에 `profiles`, `game_rooms`, `room_players`, `room_events`가 포함됐는지 확인합니다. SQL에서 등록하므로 직접 추가할 필요는 없습니다.
-4. 앱을 배포하고 교사와 학생 화면을 새로고침합니다. Vercel의 환경변수는 그대로 사용합니다. 교사 대시보드에서 **학생 승인 관리**를 열고, 다른 브라우저로 가입해 승인 시 대기 화면이 방 입장 화면으로 바뀌는지 확인합니다.
+4. 아래 **학생 비밀번호 초기화 설치**를 마치고 앱을 배포한 다음 교사와 학생 화면을 새로고침합니다. Vercel의 환경변수는 그대로 사용합니다. 교사 대시보드에서 **학생 승인 관리**를 열고, 다른 브라우저로 가입해 승인 시 대기 화면이 방 입장 화면으로 바뀌는지 확인합니다.
+
+## 학생 비밀번호 초기화 설치
+
+학생 가입·승인 SQL까지 설치한 프로젝트에서 진행합니다. 저장소 루트에서 아래 `PROJECT_REF`를 Supabase 프로젝트 주소의 첫 부분으로 바꿔 실행하세요. 관리자 권한이 있는 계정으로 로그인합니다.
+
+```sh
+npx --yes supabase@2.122.1 login
+npx --yes supabase@2.122.1 db query --linked --project-ref PROJECT_REF --file supabase/migrations/004_password_reset.sql
+npx --yes supabase@2.122.1 functions deploy reset-student-password --project-ref PROJECT_REF --use-api --no-verify-jwt
+```
+
+1. [004_password_reset.sql](supabase/migrations/004_password_reset.sql)은 **003_student_approval.sql 다음**에 한 번만 실행합니다. 같은 번호의 기존 마이그레이션이 있으므로 `db push`로 전체 파일을 다시 적용하지 마세요. SQL Editor에서 이 파일을 이미 실행했다면 두 번째 명령을 건너뜁니다.
+2. [Edge Function](supabase/functions/reset-student-password/index.ts)은 Supabase에서 기본으로 제공하는 `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`를 사용합니다. 서비스 역할 키는 브라우저 코드와 Vercel에 넣지 마세요. `--use-api`로 Docker 없이 배포합니다. `--no-verify-jwt`는 게이트웨이의 기존 JWT 검사만 끕니다. 함수는 직접 Auth의 `getUser(token)`으로 서명을 포함한 토큰 유효성을 확인하고 DB에서 교사 권한을 검사합니다. 인증이나 권한 확인에 실패하면 초기화를 진행하지 않습니다.
+3. 두 명령이 성공하면 프런트엔드를 배포합니다. 교사 화면에서 **학생 승인 관리 → 비번 초기화**를 엽니다. 공유 화면을 끄고 학생 본인을 확인한 후 **초기화 실행**을 누릅니다. 소문자와 숫자 10자로 된 임시 비밀번호는 발급 창에서 한 번 확인할 수 있습니다. 복사했다면 학생에게만 전달하고 클립보드도 비워 주세요.
+4. 학생은 기존 학번으로 로그인합니다. 예전 개인 PIN 계정은 **기존 개인 PIN 4자리로 로그인**을 선택하고 임시 비밀번호를 입력합니다. 6자 이상의 다른 비밀번호를 저장하면 원래 승인 상태가 유지됩니다. 변경 후에도 이전 PIN 계정은 같은 로그인 메뉴에서 새 비밀번호를 사용합니다.
+
+Auth에서 암호가 변경되는 트랜잭션 안에서 DB 트리거가 강제 변경 표시와 담당 교사, 시각을 함께 기록합니다. 암호 원문이나 해시를 별도 테이블로 복사하지 않습니다. 교사가 발급한 뒤 다시 실제 암호 변경이 있어야 본인의 `clear_must_change_password()`가 잠금을 해제합니다. 응답이 끊겨 발급 결과를 확인할 수 없다면 명단의 최근 초기화 시각을 확인하세요. 동시 발급 잠금은 최대 2분이며 필요하면 새로 발급하세요.
+
+로컬에서 `deno check --node-modules-dir=none --no-lock supabase/functions/reset-student-password/index.ts`로 함수를 검사합니다. 테스트용 DB에서 [password_reset.sql](supabase/tests/password_reset.sql)을 실행하면 권한·동시 발급·강제 변경·게임 접근·기존 승인 상태를 확인하고 롤백합니다.
 
 ## 학생 가입과 명단 관리
 
-- **학생 회원가입**에서 학번 7자리(연도 2자리, 학년 1자리, 반 2자리, 번호 2자리), 비밀번호, 실명을 입력하고 개인정보 수집·이용에 동의합니다. 학번 `2610201`은 2026년 1학년 2반 1번입니다. Auth에는 `2610201@student.eomssam.local`로 등록됩니다. 비밀번호 재설정은 본인 확인 후 관리자가 처리합니다.
+- **학생 회원가입**에서 학번 7자리(연도 2자리, 학년 1자리, 반 2자리, 번호 2자리), 비밀번호, 실명을 입력하고 개인정보 수집·이용에 동의합니다. 학번 `2610201`은 2026년 1학년 2반 1번입니다. Auth에는 `2610201@student.eomssam.local`로 등록됩니다. 비밀번호 초기화는 본인 확인 후 교사가 명단에서 처리합니다.
 - 교사 계정은 이 프로젝트의 모든 학급 명단을 볼 수 있습니다. 학급·학번·이름으로 검색한 뒤 **현재 목록 전체 선택**을 누르면 필터에 맞는 대기 학생만 일괄 승인됩니다. 실제 명단과 대조해 승인하세요. 거절 사유는 본인에게 표시됩니다. **대기 복원**은 기존 방의 참여 권한도 회수합니다.
 - 학생 이름은 교사가 정정한 프로필 기준으로 게임에 표시합니다. 승인이 끝난 학생은 **내 누적 기록**에서 종료된 게임의 점수와 골드를 확인할 수 있습니다. 강퇴된 방은 제외합니다. 로그인 중인 학생이 대기·거절 상태라면 서버에서 방 입장과 게임 참여를 차단합니다.
 - 기존 계정은 자동 승인하며 과거 동의 시각을 만들지 않습니다. 이전 `@student.local` 계정은 **학생 로그인 → 기존 개인 PIN 4자리로 로그인**으로 사용합니다. 기존 학번도 중복 가입할 수 없습니다. **방 코드로 입장**은 별도 익명 세션이며 학생 명단에 포함되지 않습니다.

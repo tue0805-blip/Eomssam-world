@@ -5,6 +5,7 @@ import '@fontsource/press-start-2p/latin-400.css'
 import 'pretendard/dist/web/variable/pretendardvariable.css'
 import './styles.css'
 import Header from './components/Header'
+import PasswordGate from './components/PasswordGate'
 import { AuthProvider, useProfile, useUser } from './lib/auth'
 import Home from './pages/Home'
 
@@ -31,10 +32,12 @@ function TeacherRoute() {
 function App() {
   return (
     <AuthProvider>
-      <Header />
-      <Suspense fallback={<p className="m-auto" role="status">화면을 불러오는 중…</p>}>
-        <Outlet />
-      </Suspense>
+      <PasswordGate>
+        <Header />
+        <Suspense fallback={<p className="m-auto" role="status">화면을 불러오는 중…</p>}>
+          <Outlet />
+        </Suspense>
+      </PasswordGate>
     </AuthProvider>
   )
 }

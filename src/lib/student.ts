@@ -6,6 +6,8 @@ export type Profile = {
   display_name: string | null
   class_name: string | null
   approval_status: ApprovalStatus
+  must_change_password: boolean
+  password_reset_at: string | null
   privacy_agreed_at: string | null
   rejection_reason: string | null
   created_at: string

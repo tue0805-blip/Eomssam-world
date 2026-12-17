@@ -4,6 +4,7 @@ import { cleanName, validName, type ApprovalStatus, type Profile } from '../lib/
 import { errorText, getClient } from '../lib/supabase'
 import { useProfiles } from '../lib/useProfiles'
 import Dialog from './Dialog'
+import PasswordResetDialog from './PasswordResetDialog'
 import { PixelExplorer, PixelFlask } from './pixel/PixelIcons'
 import './StudentRoster.css'
 
@@ -70,6 +71,7 @@ function Roster({ rows = [], refresh, loading, error }: ReturnType<typeof usePro
   const [query, setQuery] = useState('')
   const [selected, setSelected] = useState<string[]>([])
   const [edit, setEdit] = useState<Edit>()
+  const [resetTarget, setResetTarget] = useState<Profile>()
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState('')
   const [actionError, setActionError] = useState('')
@@ -187,7 +189,10 @@ function Roster({ rows = [], refresh, loading, error }: ReturnType<typeof usePro
               </div> : <span className="text-muted">기록 없음</span>}</td>
               <td data-label="신청 시각"><Timestamp value={row.created_at} /></td>
               <td data-label="상태">
-                <span className={'status-label ' + row.approval_status}>{statusLabels[row.approval_status]}</span>
+                <div>
+                  <span className={'status-label ' + row.approval_status}>{statusLabels[row.approval_status]}</span>
+                  {row.must_change_password && <p className="mt-1 text-xs font-bold text-gold">비번 변경 필요</p>}
+                </div>
               </td>
               <td>
                 <div className="student-actions">
@@ -196,12 +201,17 @@ function Roster({ rows = [], refresh, loading, error }: ReturnType<typeof usePro
                     onClick={() => { setActionError(''); setEdit({ student: row, action: 'reject' }) }}>거절</button>}
                   {!pending && <button disabled={busy} className="text-gold" onClick={() => review(row, 'pending')}>대기 복원</button>}
                   <button disabled={busy} onClick={() => { setActionError(''); setEdit({ student: row, action: 'rename' }) }}>이름 수정</button>
+                  <button disabled={busy} className="text-brand" onClick={() => setResetTarget(row)}
+                    title={row.password_reset_at ? '최근 초기화 · ' + dateFormat.format(new Date(row.password_reset_at)) : undefined}>
+                    비번 초기화
+                  </button>
                 </div>
               </td>
             </tr>
           ))}</tbody>
         </table>
       )}
+      {resetTarget && <PasswordResetDialog student={resetTarget} close={() => setResetTarget(undefined)} refresh={refresh} />}
       {edit && <ReviewDialog edit={edit} busy={busy} review={review} error={actionError}
         close={() => { setActionError(''); setEdit(undefined) }} />}
     </section>

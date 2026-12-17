@@ -35,7 +35,13 @@
 .student-table tbody tr:nth-child(even) { background: #151e42; }
 .student-table tr:has(input:checked) { background: #10384c; }
 .student-table input { width: 20px; height: 20px; vertical-align: middle; cursor: pointer; }
-.student-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+.student-actions {
+  display: grid;
+  grid-template-columns: repeat(2,minmax(max-content,1fr));
+  gap: 8px;
+  max-width: 230px;
+  margin: auto;
+}
 .student-actions button {
   padding: 7px 10px;
   border: 1px solid #586993;
@@ -85,8 +91,8 @@
     font-weight: 500;
   }
   .student-table td:last-child { border: none; padding: 14px 0 0; }
-  .student-actions { width: 100%; }
-  .student-actions button { flex: 1 0 auto; padding: 10px 6px; }
+  .student-actions { width: 100%; max-width: none; }
+  .student-actions button { padding: 10px 6px; }
 }
 @media (max-width: 640px) {
   .workspace-tabs, .status-tabs { gap: 6px; }

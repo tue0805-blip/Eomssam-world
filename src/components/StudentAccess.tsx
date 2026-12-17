@@ -6,17 +6,17 @@ import { errorText, getClient } from '../lib/supabase'
 import Dialog from './Dialog'
 import { PixelCoin, PixelExplorer, PixelFlask, PixelHeart } from './pixel/PixelIcons'
 
-function PasswordField({ label, name, value, setValue, signup = false }: {
-  label: string; name: string; value: string; setValue: (value: string) => void; signup?: boolean
+export function PasswordField({ label, name, value, setValue, signup = false, legacy = false }: {
+  label: string; name: string; value: string; setValue: (value: string) => void; signup?: boolean; legacy?: boolean
 }) {
   const [show, setShow] = useState(false)
   return (
     <div className="min-w-0">
       <label htmlFor={name}>{label}</label>
       <div className="relative mt-1">
-        <input className="field" id={name} name={name} type={show ? 'text' : 'password'} style={{ paddingRight: 52 }}
-          value={value} onChange={e => setValue(e.target.value)} placeholder={name === 'confirmation' ? '한 번 더 입력' : '6자 이상'}
-          minLength={6} autoComplete={signup ? 'new-password' : 'current-password'} required />
+        <input className="field" id={name} name={name} type={show ? 'text' : 'password'} autoCapitalize="none" spellCheck={false} style={{ paddingRight: 52 }}
+          value={value} onChange={e => setValue(e.target.value)} placeholder={legacy ? '기존 PIN 4자리 또는 비밀번호' : name === 'confirmation' ? '한 번 더 입력' : '6자 이상'}
+          minLength={legacy ? 4 : 6} pattern={legacy ? '[0-9]{4}|.{6,}' : undefined} autoComplete={signup ? 'new-password' : 'current-password'} required />
         <button className="absolute inset-y-0 right-0 grid w-12 place-items-center text-brand" type="button"
           aria-label={label + (show ? ' 숨기기' : ' 보기')} onClick={() => setShow(!show)}>
           {show ? <EyeOff size={21} /> : <Eye size={21} />}
@@ -152,10 +152,8 @@ export function StudentLogin() {
           <input className="field" name="code" value={code} onChange={e => setCode(e.target.value)}
             autoComplete="username" required pattern="[A-Za-z0-9]{1,16}" maxLength={16} placeholder="학교에서 받은 학번" />
         </label>
-        <label>개인 PIN
-          <input className="field" type="password" name="password" inputMode="numeric" required pattern="[0-9]{4}"
-            value={password} onChange={e => setPassword(e.target.value)} autoComplete="current-password" maxLength={4} placeholder="숫자 4자리" />
-        </label>
+        <PasswordField name="password" label="개인 PIN 또는 비밀번호" value={password} setValue={setPassword} legacy />
+        <p className="text-sm text-muted">비번을 초기화했다면 이곳에 임시 비밀번호나 새 비밀번호를 입력하세요.</p>
       </> : <>
         <StudentNumber code={code} change={setCode} />
         <PasswordField label="비밀번호" name="password" value={password} setValue={setPassword} />

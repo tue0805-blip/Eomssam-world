@@ -54,7 +54,7 @@ export async function login(role: 'teacher' | 'student', id: string, password: s
   const credentials = role === 'teacher'
     ? { email: id.trim(), password }
     : legacy
-      ? { email: id.trim().toLowerCase() + '@student.local', password: 'QuizPop-' + password }
+      ? { email: id.trim().toLowerCase() + '@student.local', password: /^\d{4}$/.test(password) ? 'QuizPop-' + password : password }
       : { email: studentEmail(id.trim()), password }
   const { data, error } = await getClient().auth.signInWithPassword(credentials)
   if (error) throw error

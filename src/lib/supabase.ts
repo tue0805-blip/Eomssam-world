@@ -30,6 +30,7 @@ const messages: Record<string, string> = {
   signup_failed: '이미 등록된 학번이거나 가입 정보를 저장할 수 없어요. 기존 계정이 있는지 선생님께 확인해 주세요.',
   student_confirmation_required: '이메일 인증 설정으로 가입이 보류됐어요. 선생님께 문의해 주세요.',
   signup_disabled: '학생 가입이 닫혀 있어요. 선생님께 문의해 주세요.',
+  password_change_required: '새 비밀번호를 설정해야 게임에 참여할 수 있어요.',
   student_not_approved: '선생님이 출입증을 승인한 뒤 입장할 수 있어요.',
   student_not_found: '학생을 찾을 수 없어요. 명단을 새로고침해 주세요.',
   invalid_student_list: '다른 선생님이 처리한 신청이 있어요. 명단을 확인한 뒤 다시 선택해 주세요.',
