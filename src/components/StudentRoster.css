@@ -1,0 +1,97 @@
+.workspace-tabs, .status-tabs { display: flex; gap: 8px; }
+.workspace-tabs button, .status-tabs button {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 9px;
+  padding: 10px 20px;
+  color: var(--color-muted);
+  background: var(--color-well);
+  border: 2px solid var(--color-line);
+  box-shadow: 0 3px #07091f;
+}
+.workspace-tabs button[aria-pressed=true], .status-tabs button[aria-pressed=true] {
+  color: var(--color-mint);
+  background: #11334b;
+  border-color: var(--color-mint);
+}
+.workspace-tabs button:hover, .status-tabs button:hover { border-color: var(--color-gold); }
+.workspace-tabs [role=status] {
+  color: white;
+  min-width: 25px;
+  padding: 4px 6px;
+  background: #bc2448;
+  border: 2px solid #ff8ca0;
+  font: 400 11px/1.2 var(--font-arcade);
+  box-shadow: 0 2px #600e39;
+}
+.status-tabs button { flex: 1; }
+.status-tabs span { font-family: var(--font-sans); font-weight: 750; }
+.student-table { width: 100%; border: 1px solid var(--color-line); background: var(--color-well); font-size: 15px; }
+.student-table th, .student-table td { text-align: center; border-bottom: 1px solid var(--color-line); padding: 14px 8px; }
+.student-table th { background: #293462; color: #d5e4ff; font: 700 14px/1.5 var(--font-pixel); }
+.student-table th label span { display: none; }
+.student-table td[data-label="이름 (닉네임)"] { max-width: 150px; }
+.student-table tbody tr:nth-child(even) { background: #151e42; }
+.student-table tr:has(input:checked) { background: #10384c; }
+.student-table input { width: 20px; height: 20px; vertical-align: middle; cursor: pointer; }
+.student-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+.student-actions button {
+  padding: 7px 10px;
+  border: 1px solid #586993;
+  background: #253060;
+  box-shadow: 0 3px #080e28;
+  font-size: 14px;
+}
+.student-actions button:hover { border-color: currentColor; }
+.status-label { display: inline-block; padding: 3px 7px; font-size: 14px; font-weight: 750; }
+.status-label.approved { color: var(--color-mint); background: #143d45; }
+.status-label.pending { color: var(--color-gold); background: #413149; }
+.status-label.rejected { color: var(--color-alert); background: #471e3e; }
+.field.review-note { min-height: 140px; padding: 12px; resize: vertical; }
+.roster :disabled { cursor: not-allowed; }
+
+@media (max-width: 1040px) {
+  .student-table, .student-table tbody, .student-table tr { display: grid; gap: 12px; }
+  .student-table { background: transparent; border: 0; }
+  .student-table thead, .student-table thead tr { display: contents; }
+  .student-table th { display: none; }
+  .student-table th:has(input) { display: block; padding: 0; }
+  .student-table th label { display: flex; align-items: center; gap: 12px; padding: 12px; cursor: pointer; }
+  .student-table th label span { display: inline; font-size: 14px; }
+  .student-table tbody { grid-template-columns: repeat(auto-fit,minmax(min(330px,100%),1fr)); }
+  .student-table tbody tr {
+    grid-template-columns: minmax(0, 1fr);
+    background: var(--color-well);
+    border: 2px solid var(--color-line);
+    padding: 10px 14px 16px;
+    gap: 0;
+  }
+  .student-table tbody tr td {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    border-left: none;
+    padding: 8px 0;
+    text-align: right;
+  }
+  .student-table td[data-label="이름 (닉네임)"] { max-width: none; }
+  .student-table td[data-label]::before {
+    content: attr(data-label);
+    flex: none;
+    color: var(--color-muted);
+    font-size: 14px;
+    font-weight: 500;
+  }
+  .student-table td:last-child { border: none; padding: 14px 0 0; }
+  .student-actions { width: 100%; }
+  .student-actions button { flex: 1 0 auto; padding: 10px 6px; }
+}
+@media (max-width: 640px) {
+  .workspace-tabs, .status-tabs { gap: 6px; }
+  .workspace-tabs button, .status-tabs button { padding: 11px 4px; gap: 5px; font-size: 14px; flex: 1 0 auto; }
+  .status-tabs button { flex-direction: column; font-size: 13px; gap: 0; flex-basis: 0; }
+  .workspace-tabs button svg { width: 20px; }
+  .workspace-tabs [role=status] { font-size: 9px; padding: 4px 3px; min-width: 21px; }
+}

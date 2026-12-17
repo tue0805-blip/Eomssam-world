@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { ArrowRight, ChartColumn, Check, LibraryBig, Timer } from 'lucide-react'
 import { Link, Navigate, useSearchParams } from 'react-router-dom'
 import { PixelAtom, PixelBolt, PixelChestClosed, PixelFlask, PixelPlanet } from '../components/pixel/PixelIcons'
+import TeacherWorkspace from '../components/StudentRoster'
 import { useUser } from '../lib/auth'
 import { errorText, getClient } from '../lib/supabase'
 import { useCreateRoom, useQuizzes } from '../lib/quizzes'
@@ -154,7 +155,7 @@ function RoomHistory({ userId }: { userId: string }) {
 export default function Teacher() {
   const [params] = useSearchParams()
   const oldPin = params.get('pin')
-  const userId = useUser()?.id
+  const userId = useUser()!.id
   const { quizzes, loading, error } = useQuizzes()
   const creation = useCreateRoom()
   const [rooms, setRooms] = useState<OpenRoom[] | null>(null)
@@ -186,47 +187,49 @@ export default function Teacher() {
         </div>
         <Link className="btn secondary" to="/teacher/quizzes"><LibraryBig className="hidden min-[400px]:block" size={20} /> 퀴즈 관리</Link>
       </div>
-      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)]">
-        <section className="panel grid min-w-0 gap-4 p-4 sm:p-6">
-          <h2 className="flex items-center gap-2 text-2xl font-extrabold"><PixelFlask size={32}/> 새 방 열기</h2>
-          {loading ? <p role="status">퀴즈를 불러오는 중…</p> : error ? <p role="alert" className="error">{error}</p> :
-            quizId ? <>
-              <label className="grid min-w-0 gap-2">
-                퀴즈 선택
-                <select className="field" value={quizId} onChange={e => setSelected(e.target.value)} disabled={creation.creating}>
-                  {quizzes.map(set => (
-                    <option key={set.id} value={set.id} disabled={!set.questions[0]?.count}>
-                      {set.title} · {set.questions[0]?.count ?? 0}문항
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <GameSetup quizId={quizId} creation={creation} />
-            </> : <>
-              <p>퀴즈를 만들거나 CSV 파일에서 문항을 불러오세요.</p>
-              <Link to="/teacher/quizzes" className="btn">퀴즈 만들기 <ArrowRight size={20} /></Link>
-            </>}
-        </section>
-        <div className="grid min-w-0 gap-6">
-          <section className="panel grid min-w-0 gap-4 p-5 sm:p-6">
-            <h2 className="flex items-center gap-2 text-2xl font-extrabold"><PixelPlanet size={34}/> 열린 방</h2>
-            {roomError ? <p role="alert" className="error">{roomError}</p> :
-              !rooms ? <p role="status">방 목록을 불러오는 중…</p> : !rooms.length && <p>아직 열린 방이 없어요.</p>}
-            {rooms?.map(room => (
-              <Link key={room.pin} to={'/teacher/room/' + room.pin}
-                className="lab-entry flex min-w-0 items-center justify-between gap-3 border-2 p-4">
-                <span className="grid min-w-0 gap-1">
-                  <ModeBadge mode={room.game_mode} />
-                  <strong className="block truncate">{quizzes.find(set => set.id === room.quiz_set_id)?.title}</strong>
-                  <span className="text-sm font-bold text-brand">PIN {room.pin} · {stages[room.status]}</span>
-                </span>
-                <ArrowRight className="shrink-0" size={20} />
-              </Link>
-            ))}
+      <TeacherWorkspace key={userId} userId={userId}>
+        <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)]">
+          <section className="panel grid min-w-0 gap-4 p-4 sm:p-6">
+            <h2 className="flex items-center gap-2 text-2xl font-extrabold"><PixelFlask size={32}/> 새 방 열기</h2>
+            {loading ? <p role="status">퀴즈를 불러오는 중…</p> : error ? <p role="alert" className="error">{error}</p> :
+              quizId ? <>
+                <label className="grid min-w-0 gap-2">
+                  퀴즈 선택
+                  <select className="field" value={quizId} onChange={e => setSelected(e.target.value)} disabled={creation.creating}>
+                    {quizzes.map(set => (
+                      <option key={set.id} value={set.id} disabled={!set.questions[0]?.count}>
+                        {set.title} · {set.questions[0]?.count ?? 0}문항
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <GameSetup quizId={quizId} creation={creation} />
+              </> : <>
+                <p>퀴즈를 만들거나 CSV 파일에서 문항을 불러오세요.</p>
+                <Link to="/teacher/quizzes" className="btn">퀴즈 만들기 <ArrowRight size={20} /></Link>
+              </>}
           </section>
-          {userId && <RoomHistory key={userId} userId={userId} />}
+          <div className="grid min-w-0 gap-6">
+            <section className="panel grid min-w-0 gap-4 p-5 sm:p-6">
+              <h2 className="flex items-center gap-2 text-2xl font-extrabold"><PixelPlanet size={34}/> 열린 방</h2>
+              {roomError ? <p role="alert" className="error">{roomError}</p> :
+                !rooms ? <p role="status">방 목록을 불러오는 중…</p> : !rooms.length && <p>아직 열린 방이 없어요.</p>}
+              {rooms?.map(room => (
+                <Link key={room.pin} to={'/teacher/room/' + room.pin}
+                  className="lab-entry flex min-w-0 items-center justify-between gap-3 border-2 p-4">
+                  <span className="grid min-w-0 gap-1">
+                    <ModeBadge mode={room.game_mode} />
+                    <strong className="block truncate">{quizzes.find(set => set.id === room.quiz_set_id)?.title}</strong>
+                    <span className="text-sm font-bold text-brand">PIN {room.pin} · {stages[room.status]}</span>
+                  </span>
+                  <ArrowRight className="shrink-0" size={20} />
+                </Link>
+              ))}
+            </section>
+            {userId && <RoomHistory key={userId} userId={userId} />}
+          </div>
         </div>
-      </div>
+      </TeacherWorkspace>
     </main>
   )
 }

@@ -12,7 +12,7 @@ export default function Dialog({ title, close, children }: {
   }, [])
 
   return (
-    <dialog ref={ref} aria-labelledby="dialog-title" className="panel modal" onCancel={close}
+    <dialog ref={ref} aria-labelledby="dialog-title" className="panel modal" onCancel={event => { event.preventDefault(); close() }}
       onClick={e => { if (e.target === ref.current) close() }}>
       <div className="p-6 sm:p-8">
         <div className="flex items-center justify-between mb-6">

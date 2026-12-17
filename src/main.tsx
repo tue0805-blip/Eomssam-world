@@ -16,13 +16,13 @@ const TeacherResults = lazy(() => import('./pages/TeacherResults'))
 
 function TeacherRoute() {
   const location = useLocation()
-  const userId = useUser()?.id
-  const profile = useProfile()
-  if (!userId) return <Navigate to="/?teacher=1" state={{ from: location.pathname + location.search }} replace />
-  if (!profile) return <p className="m-auto">권한 확인 중…</p>
-  if (profile.role !== 'teacher') return (
+  const user = useUser()
+  const { profile, error } = useProfile()
+  if (!user) return <Navigate to="/?teacher=1" state={{ from: location.pathname + location.search }} replace />
+  if (!user.is_anonymous && !profile && !error) return <p className="m-auto">권한 확인 중…</p>
+  if (profile?.role !== 'teacher') return (
     <main className="panel m-auto p-8 text-center">
-      <p role="alert" className="mb-5">{profile.role === 'error' ? profile.message : '교사 전용 페이지입니다.'}</p><Link className="btn" to="/">홈으로</Link>
+      <p role="alert" className="mb-5">{error || '교사 전용 페이지입니다.'}</p><Link className="btn" to="/">홈으로</Link>
     </main>
   )
   return <Outlet />

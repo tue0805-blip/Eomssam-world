@@ -5,7 +5,7 @@ import Leaderboard, { FinalResults } from '../components/Leaderboard'
 import { ClassicHud } from '../components/PlayerHud'
 import { PixelExplorer, PixelFlask, PixelHeart } from '../components/pixel/PixelIcons'
 import StudentQuestion from '../components/StudentQuestion'
-import { useUser } from '../lib/auth'
+import { useProfile, useUser } from '../lib/auth'
 import { readSummary, stage, useSnapshot, type PlayProps, type Summary } from '../lib/play'
 import { useRoom, type Player, type Room } from '../lib/useRoom'
 
@@ -164,7 +164,13 @@ function PlayerRoom({ pin, userId }: { pin: string; userId: string }) {
 export default function Play() {
   const { pin } = useParams()
   const user = useUser()
+  const { profile, error } = useProfile()
   if (!pin || !/^\d{6}$/.test(pin)) return <Navigate replace to="/" />
-  if (!user) return <Navigate replace to={'/?pin=' + pin} />
+  if (!user || (profile?.role === 'student' && profile.approval_status !== 'approved')) {
+    return <Navigate replace to={'/?pin=' + pin} />
+  }
+  if (!user.is_anonymous && !profile) return error
+    ? <Navigate replace to={'/?pin=' + pin} />
+    : <p className="m-auto" role="status">출입증 확인 중…</p>
   return <PlayerRoom key={pin + user.id} pin={pin} userId={user.id} />
 }

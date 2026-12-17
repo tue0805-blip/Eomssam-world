@@ -7,6 +7,7 @@ begin
   if not exists (
     select from auth.users where id = teacher_uid
       and not is_anonymous and email is not null and email not ilike '%@student.local'
+      and email not ilike '%@student.eomssam.local'
   ) then
     raise exception '인증 사용자 목록에서 교사 UID를 확인하세요.';
   end if;
@@ -14,6 +15,11 @@ begin
   update public.profiles set role = 'teacher' where id = teacher_uid;
   if not found then
     raise exception '001_init.sql을 먼저 실행하세요.';
+  end if;
+
+  if exists (select from information_schema.columns where table_schema = 'public'
+    and table_name = 'profiles' and column_name = 'approval_status') then
+    update public.profiles set approval_status = 'approved', approved_at = now() where id = teacher_uid;
   end if;
 
   insert into public.quiz_sets (teacher_id, title)

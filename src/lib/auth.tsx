@@ -1,12 +1,17 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
 import type { User } from '@supabase/supabase-js'
-import { configured, errorText, getClient, getRole } from './supabase'
+import { configured, getClient, getRole } from './supabase'
+import { registrationMeta, studentEmail } from './student'
+import { useProfiles } from './useProfiles'
 
+const ProfileContext = createContext<ReturnType<typeof useProfiles> | null>(null)
 const UserContext = createContext<User | null>(null)
 export const useUser = () => useContext(UserContext)
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null | undefined>(configured ? undefined : null)
+
+  const profiles = useProfiles(user && !user.is_anonymous ? user.id : undefined)
 
   useEffect(() => {
     if (!configured) return
@@ -15,25 +20,29 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [])
 
   if (user === undefined) return <p className="m-auto" role="status">로그인 확인 중…</p>
-  return <UserContext.Provider value={user}>{children}</UserContext.Provider>
+  return (
+    <UserContext.Provider value={user}>
+      <ProfileContext.Provider value={profiles}>{children}</ProfileContext.Provider>
+    </UserContext.Provider>
+  )
 }
 
-type Profile = { id: string; role: 'teacher' | 'student' } | { id: string; role: 'error'; message: string }
-
 export function useProfile() {
-  const userId = useUser()?.id
-  const [profile, setProfile] = useState<Profile>()
-  useEffect(() => {
-    if (!userId) return
-    let cancelled = false
-    getRole(userId).then(role => {
-      if (!cancelled) setProfile({ id: userId, role })
-    }).catch(err => {
-      if (!cancelled) setProfile({ id: userId, role: 'error', message: errorText(err) })
-    })
-    return () => { cancelled = true }
-  }, [userId])
-  return profile?.id === userId ? profile : undefined
+  const { rows, ...state } = useContext(ProfileContext)!
+  return { ...state, profile: rows?.[0] }
+}
+
+export async function registerStudent(code: string, name: string, password: string, agreed: boolean) {
+  if (Array.from(password).length < 6) throw new Error('weak_password')
+  const { data, error } = await getClient().auth.signUp({
+    email: studentEmail(code), password, options: { data: registrationMeta(code, name, agreed) },
+  })
+  if (error) {
+    if (error.code === 'unexpected_failure' || error.code === '23505') throw new Error('signup_failed')
+    throw error
+  }
+  if (data.user?.identities?.length === 0) throw new Error('user_already_exists')
+  if (!data.session) throw new Error('student_confirmation_required')
 }
 
 export async function signOut() {
@@ -41,11 +50,12 @@ export async function signOut() {
   if (error) throw error
 }
 
-export async function login(role: 'teacher' | 'student', id: string, password: string) {
-  // The prefix meets Auth's minimum length. It is public and adds no entropy.
+export async function login(role: 'teacher' | 'student', id: string, password: string, legacy = false) {
   const credentials = role === 'teacher'
     ? { email: id.trim(), password }
-    : { email: id.trim().toLowerCase() + '@student.local', password: 'QuizPop-' + password }
+    : legacy
+      ? { email: id.trim().toLowerCase() + '@student.local', password: 'QuizPop-' + password }
+      : { email: studentEmail(id.trim()), password }
   const { data, error } = await getClient().auth.signInWithPassword(credentials)
   if (error) throw error
   if (await getRole(data.user.id) !== role) {
@@ -58,7 +68,7 @@ export async function joinRoom(pin: string, nickname: string) {
   const client = getClient()
   const { data, error } = await client.auth.getSession()
   if (error) throw error
-  // Never put a student's email or school ID on the room leaderboard.
+  // Registered names are enforced in join_room. Older accounts keep their fallback nickname.
   const user = data.session?.user
   const displayName = user && !user.is_anonymous ? '퀴즈별 ' + user.id.slice(0, 5) : nickname.trim()
   if (!displayName) throw new Error('invalid_nickname')

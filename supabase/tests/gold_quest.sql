@@ -59,9 +59,16 @@ begin
   assert exists (select from pg_publication_tables where pubname = 'supabase_realtime'
     and schemaname = 'public' and tablename = 'room_events');
 
+  insert into auth.users (id,email,raw_app_meta_data,is_anonymous)
+    values (teacher,teacher::text || '@test.invalid','{"staff_account":true}',false),
+           (other_teacher,other_teacher::text || '@test.invalid','{"staff_account":true}',false);
+  insert into auth.users (id,email,raw_user_meta_data,is_anonymous)
+    values (student,'9959999@student.eomssam.local',
+      '{"student_code":"9959999","class_name":"5학년 99반","display_name":"학생",
+        "role":"teacher","privacy_agreed":true,"privacy_consent_version":"v1"}',false);
+  update public.profiles set approval_status = 'approved' where id in (student,teacher,other_teacher);
   insert into auth.users (id, raw_user_meta_data, is_anonymous)
-    values (teacher, '{}', false), (other_teacher, '{}', false), (student, '{}', false),
-      (guest, '{}', true), (kicked, '{}', true), (outsider, '{}', true);
+    values (guest, '{}', true), (kicked, '{}', true), (outsider, '{}', true);
   update public.profiles set role = 'teacher' where id in (teacher, other_teacher);
   set local role authenticated;
   perform set_config('request.jwt.claim.sub', teacher::text, true);

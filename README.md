@@ -2,23 +2,29 @@
 
 교사가 방을 열고 문항을 진행하면 학생이 6자리 방 PIN으로 참여하는 실시간 퀴즈입니다. React, TypeScript, Vite, Tailwind CSS, React Router와 Supabase를 사용합니다.
 
-## 기존 프로젝트 업데이트
+## 기존 프로젝트에 학생 가입과 승인 추가
 
-결과 리포트까지 설치해 `003_results.sql`을 적용했다면 **[004_gold_quest.sql](supabase/migrations/004_gold_quest.sql)만 한 번** 실행합니다. 기존 방은 클래식 모드를 유지합니다. 다른 골드 퀘스트 스키마를 이미 별도로 설치했다면 적용 전에 테이블·함수 정의부터 비교하세요.
+이미 골드 퀘스트까지 설치했다면 진행 중인 수업을 마친 다음 아래 순서로 업데이트하세요.
 
-1. 진행 중인 수업을 마칩니다. 모든 브라우저가 닫힌 뒤에도 자동으로 방을 정리하려면 먼저 Supabase의 **Database → Extensions**에서 `pg_cron`을 활성화하세요. 활성화돼 있으면 마이그레이션에서 1분마다 만료된 방을 정리하는 작업을 등록합니다.
-2. Supabase → SQL Editor → New query에서 `004_gold_quest.sql` 전체를 붙여넣고 **Run**을 누릅니다. 이전 버전은 아래 설치 순서에서 빠진 파일만 번호순으로 실행합니다.
-3. 새 앱을 Vercel에 배포한 후 교사와 학생 화면을 새로고침합니다. 환경변수 변경은 필요 없습니다.
+1. Supabase **SQL Editor → New query**에서 [003_student_approval.sql](supabase/migrations/003_student_approval.sql) 전체를 한 번만 실행합니다. 이전 파일은 재실행하지 않습니다. 파일명 앞의 숫자가 결과 리포트와 같지만 **004_gold_quest.sql 다음**에 적용합니다. 이 저장소에서는 SQL Editor를 사용하세요. 같은 번호가 두 개이므로 Supabase CLI의 자동 정렬 및 버전 기록과 맞지 않습니다.
+2. **Authentication → Sign In / Providers**에서 **Allow new users to sign up**, **Email**, **Allow anonymous sign-ins**를 켜고 **Confirm email**을 끈 후 저장합니다. 가상 주소로 인증 메일을 받을 수 없어 필요한 설정이며 프로젝트의 모든 이메일 가입에 적용됩니다. Email의 최소 비밀번호 길이는 6자 이상입니다.
+3. **Database → Publications → supabase_realtime**에 `profiles`, `game_rooms`, `room_players`, `room_events`가 포함됐는지 확인합니다. SQL에서 등록하므로 직접 추가할 필요는 없습니다.
+4. 앱을 배포하고 교사와 학생 화면을 새로고침합니다. Vercel의 환경변수는 그대로 사용합니다. 교사 대시보드에서 **학생 승인 관리**를 열고, 다른 브라우저로 가입해 승인 시 대기 화면이 방 입장 화면으로 바뀌는지 확인합니다.
+
+## 학생 가입과 명단 관리
+
+- **학생 회원가입**에서 학번 7자리(연도 2자리, 학년 1자리, 반 2자리, 번호 2자리), 비밀번호, 실명을 입력하고 개인정보 수집·이용에 동의합니다. 학번 `2610201`은 2026년 1학년 2반 1번입니다. Auth에는 `2610201@student.eomssam.local`로 등록됩니다. 비밀번호 재설정은 본인 확인 후 관리자가 처리합니다.
+- 교사 계정은 이 프로젝트의 모든 학급 명단을 볼 수 있습니다. 학급·학번·이름으로 검색한 뒤 **현재 목록 전체 선택**을 누르면 필터에 맞는 대기 학생만 일괄 승인됩니다. 실제 명단과 대조해 승인하세요. 거절 사유는 본인에게 표시됩니다. **대기 복원**은 기존 방의 참여 권한도 회수합니다.
+- 학생 이름은 교사가 정정한 프로필 기준으로 게임에 표시합니다. 승인이 끝난 학생은 **내 누적 기록**에서 종료된 게임의 점수와 골드를 확인할 수 있습니다. 강퇴된 방은 제외합니다. 로그인 중인 학생이 대기·거절 상태라면 서버에서 방 입장과 게임 참여를 차단합니다.
+- 기존 계정은 자동 승인하며 과거 동의 시각을 만들지 않습니다. 이전 `@student.local` 계정은 **학생 로그인 → 기존 개인 PIN 4자리로 로그인**으로 사용합니다. 기존 학번도 중복 가입할 수 없습니다. **방 코드로 입장**은 별도 익명 세션이며 학생 명단에 포함되지 않습니다.
+- 가입 안내의 보유 기간에 맞춰 학년도 수업 종료 시 또는 삭제 요청 시 관리자가 **Authentication → Users**에서 해당 학생 계정을 영구 삭제하고 내려받은 CSV 등 별도 사본도 파기하세요. 프로필과 연결된 참가·응답 기록은 외래 키에 따라 삭제됩니다. 학년도 종료일에 자동 파기하는 일정은 설정되어 있지 않습니다.
 
 ## Supabase 처음 설정
 
-새 Supabase 프로젝트 기준입니다. 관리자 SQL은 SQL Editor에서만 실행합니다.
-
-1. **SQL Editor**에서 [001_init.sql](supabase/migrations/001_init.sql) → [002_teacher.sql](supabase/migrations/002_teacher.sql) → [003_results.sql](supabase/migrations/003_results.sql) → [004_gold_quest.sql](supabase/migrations/004_gold_quest.sql)을 순서대로 각각 한 번 실행합니다. 공개 스키마의 테이블 7개, 비공개 문항 및 보물상자 기록, RLS, RPC, 신규 계정 프로필 트리거와 Realtime 구독 대상이 생성됩니다. **Database → Publications → supabase_realtime**에서 `game_rooms`, `room_players`, `room_events` 세 테이블을 확인합니다.
-2. **Authentication**에서 Email 로그인과 **Allow anonymous sign-ins**를 켭니다. 익명 계정 생성이 허용되도록 신규 가입 설정을 확인합니다. 일반 이메일 가입의 확인 절차는 켜 두고, 아래에서 직접 만드는 계정만 **Auto Confirm User**로 등록합니다. Data API에서 `public` 스키마를 사용할 수 있어야 합니다.
-3. **Authentication → Users → Add user → Create new user**에서 교사 이메일과 강한 비밀번호로 계정을 생성합니다. 해당 계정의 UID를 [classroom.sql](supabase/examples/classroom.sql)의 `teacher_uid`에 넣고 SQL Editor에서 한 번 실행합니다. 교사 권한과 예제 퀴즈 3문항이 등록됩니다. 반복 실행하면 예제 세트가 추가됩니다.
-4. 학번 로그인을 사용한다면 학생 계정도 **Create new user**에서 미리 등록합니다. 학번은 영문·숫자 1~16자로, 영문은 소문자로 등록합니다. 이메일은 `{학번}@student.local`, Auth 비밀번호는 `QuizPop-{개인 PIN 4자리}`입니다. 예를 들어 학번 01234, PIN 0042라면 이메일은 `01234@student.local`, 비밀번호는 `QuizPop-0042`입니다. 학생 화면에는 학번과 숫자 4자리만 입력합니다. 실제 메일을 받을 수 없으므로 인증 완료 상태로 생성하고 PIN 재설정은 관리자가 담당합니다. 빠른 입장은 사전 등록이 필요 없습니다.
-5. **Connect** 또는 **Project Settings → API Keys**에서 프로젝트 URL과 브라우저용 publishable 키 또는 기존 anon 키를 복사합니다. 아래 두 환경변수에 지정합니다. `service_role`이나 secret 키는 프런트엔드에 넣지 않습니다.
+1. **SQL Editor**에서 [001_init.sql](supabase/migrations/001_init.sql) → [002_teacher.sql](supabase/migrations/002_teacher.sql) → [003_results.sql](supabase/migrations/003_results.sql) → [004_gold_quest.sql](supabase/migrations/004_gold_quest.sql) 순으로 각각 한 번 실행합니다. 모든 브라우저가 닫힌 골드 퀘스트 방도 자동 종료하려면 004 적용 전 **Database → Extensions**에서 `pg_cron`을 활성화하세요.
+2. 학생 가입 SQL 적용 **전**에 **Authentication → Users → Add user → Create new user**에서 교사 이메일과 강한 비밀번호로 **Auto Confirm User**를 선택해 생성합니다. UID를 [classroom.sql](supabase/examples/classroom.sql)의 `teacher_uid`에 넣고 SQL Editor에서 한 번 실행합니다. 교사 권한과 예제 한 세트가 등록됩니다. 기존 교사는 다시 실행하지 마세요.
+3. 위의 **기존 프로젝트에 학생 가입과 승인 추가** 절차를 수행합니다. 적용 후 추가 교사가 필요하면 신뢰할 수 있는 서버에서만 Auth Admin API의 `createUser`로 일반 교사 이메일에 `email_confirm: true`와 `app_metadata: { staff_account: true }`를 설정하고 관리자 SQL로 그 UID에 교사 권한을 부여합니다. 사용자 입력만으로 교사 권한을 받지 못합니다.
+4. **Connect** 또는 **Project Settings → API Keys**에서 프로젝트 URL과 브라우저용 publishable 키 또는 기존 anon 키를 복사합니다. Data API에서 `public` 스키마를 사용할 수 있어야 합니다. `service_role`이나 secret 키는 프런트엔드에 넣지 않습니다.
 
 ## 로컬 실행과 배포
 
@@ -33,7 +39,7 @@ npm run dev
 
 환경변수 변경 후 개발 서버를 재시작하세요. 값이 없어도 첫 화면과 빌드는 열리지만 인증과 방 참여에는 실제 프로젝트가 필요합니다.
 
-- `npm run typecheck`로 타입을 검사하고 `npm test`로 문항 검증, CSV 가져오기와 리포트 내보내기 테스트를 실행합니다.
+- `npm run typecheck`로 타입을 검사하고 `npm test`로 학생 가입 정보와 문항 검증, CSV 가져오기와 리포트 내보내기 테스트를 실행합니다.
 - `npm run build`로 TypeScript 검사와 프로덕션 빌드를 실행합니다. `npm run preview`로 빌드 결과를 확인합니다.
 - Vercel에 저장소를 연결하고 Vite 프리셋, 빌드 명령 `npm run build`, 출력 경로 `dist`를 사용합니다. 위 두 변수를 배포 환경에 추가한 뒤 빌드합니다. 값이 바뀌면 다시 배포합니다. `vercel.json`이 직접 접근과 새로고침 시 SPA 라우팅을 처리합니다.
 
@@ -54,7 +60,7 @@ CSV의 보기는 4개가 모두 필요합니다. 화면의 보기 1~4는 CSV의 
 ## 클래식 퀴즈 진행과 확인
 
 1. `/teacher`에서 퀴즈를 선택하고 **방 열기**를 누릅니다. `/teacher/room/:pin`을 프로젝터에 띄우고 필요하면 **전체 화면**을 사용합니다.
-2. 별도 브라우저에서 학생이 QR 코드를 스캔하거나 6자리 PIN을 입력해 참여합니다. QR 링크 `/play/:pin`은 입장 PIN을 자동으로 채웁니다. 로그인한 학생에게는 학번 대신 자동 닉네임이 표시됩니다. 닉네임을 직접 입력하는 빠른 입장도 가능합니다.
+2. 별도 브라우저에서 학생이 QR 코드를 스캔하거나 6자리 PIN을 입력해 참여합니다. QR 링크 `/play/:pin`은 입장 PIN을 자동으로 채웁니다. 승인된 학생의 닉네임은 명단에 등록된 이름입니다. 등록한 이름이 없는 기존 계정은 자동 닉네임을 사용합니다. 닉네임을 직접 입력하는 빠른 입장도 가능합니다.
 3. 대기실에서 참여자 이름이 자동으로 나타나는지 확인합니다. 닉네임 옆 ×로 강제 퇴장시키면 해당 계정은 같은 방에 다시 들어올 수 없습니다. 익명 계정은 로그아웃하면 복구할 수 없으며 새 익명 계정까지 차단하지는 않습니다.
 4. **게임 시작** 후에는 이미 입장한 학생만 재접속할 수 있습니다. 보기를 누르면 즉시 제출되며 교사 화면에 제출 인원과 전체 인원이 표시됩니다.
 5. 시간이 다 지나면 DB에서 제출을 거부합니다. 교사가 **마감 및 정답 공개**를 누르면 즉시 제출이 닫히고 교사 화면에 정답과 순위가 함께 표시됩니다. **다음 문제**로 진행하거나 **게임 종료**로 일찍 끝낼 수 있습니다. 마지막 문항의 **최종 결과 보기**는 상위 3명과 전체 순위를 보여 줍니다. 동점은 입장 순서로 정렬합니다.
@@ -85,7 +91,7 @@ CSV의 보기는 4개가 모두 필요합니다. 화면의 보기 1~4는 CSV의 
 
 ## 테스트
 
-테스트 프로젝트의 SQL Editor에서 [quiz.sql](supabase/tests/quiz.sql), [results.sql](supabase/tests/results.sql), [gold_quest.sql](supabase/tests/gold_quest.sql)을 각각 실행하면 접근 권한, 정답 비노출, 채점, 상태 전환, 응답 시간과 결과 집계를 검사합니다. 테스트 데이터는 마지막에 롤백됩니다. 실제 Auth와 Realtime은 교사·학생 브라우저를 분리해 확인합니다.
+테스트 프로젝트의 SQL Editor에서 [quiz.sql](supabase/tests/quiz.sql), [results.sql](supabase/tests/results.sql), [gold_quest.sql](supabase/tests/gold_quest.sql), [student_approval.sql](supabase/tests/student_approval.sql)을 각각 실행하면 가입과 승인, 접근 권한, 정답 비노출, 채점, 상태 전환, 응답 시간과 결과 집계를 검사합니다. 테스트 데이터는 마지막에 롤백됩니다. 실제 Auth와 Realtime은 교사·학생 브라우저를 분리해 확인합니다.
 
 골드 퀘스트에서 상자 선택 전과 대상 선택 중에 새로고침해 진행이 유지되는지 확인합니다. 학생 두 명으로 뺏기와 바꾸기를 진행해 피격 알림, 잔액과 순위를 비교합니다. 네트워크를 잠시 끊었다가 복구한 후 타이머와 결과도 비교합니다.
 
@@ -96,4 +102,4 @@ CSV의 보기는 4개가 모두 필요합니다. 화면의 보기 1~4는 CSV의 
 - 신규 계정은 모두 학생입니다. 관리자만 프로필 역할을 바꿀 수 있습니다. 교사는 본인 퀴즈와 방만 관리합니다. 학생은 `questions`의 행을 읽을 수 없으며 클래식은 `get_active_question`, 골드 퀘스트는 `get_next_gold_question`으로 참여 중인 방의 현재 문항을 받습니다.
 - `advance_room_state`는 방을 개설한 교사만 호출할 수 있습니다. 게임 시작과 다음 문항 전환 시 DB의 `now()`로 시작 시각을 기록합니다. 진행 중 학생은 `has_submitted`로 본인의 제출 여부만 확인합니다. 마감 후 `get_player_summary`는 본인의 채점 결과와 순위를 반환합니다. 학생에게는 정답 번호를 보내지 않습니다. `get_room_report`는 종료된 방의 개설 교사만 사용할 수 있습니다.
 - `submit_answer`는 DB 시각으로 경과 시간을 계산합니다. 정답은 문항별 기본 배점에 남은 시간 비율에 따른 최대 500점과 직전 연속 정답 1개당 100점(최대 500점)을 더합니다. 오답은 0점이며 건너뛴 문제도 다음 채점 시 연속 기록을 끊습니다. 동일 방·문항·사용자의 제출은 한 번만 허용합니다.
-- `QuizPop-`은 Supabase 비밀번호 길이 요건을 맞추는 공개 접두사입니다. PIN은 1만 가지뿐이므로 고위험 평가용 인증에 적합하지 않습니다. 수업 전 **Authentication → Rate Limits**에서 학교의 공용 IP로 동시 로그인할 인원과 로그인 시도 제한을 확인하세요. 익명 방식은 한 사람이 여러 계정을 만드는 것을 막지 못합니다.
+- 기존 PIN 계정에만 쓰는 `QuizPop-`은 Supabase 비밀번호 길이 요건을 맞추는 공개 접두사입니다. PIN은 1만 가지뿐이므로 고위험 평가용 인증에 적합하지 않습니다. 수업 전 **Authentication → Rate Limits**에서 학교의 공용 IP로 동시 로그인할 인원과 로그인 시도 제한을 확인하세요. 익명 방식은 한 사람이 여러 계정을 만드는 것을 막지 못합니다.

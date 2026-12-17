@@ -87,20 +87,21 @@
   background-size: 10px 10px;
   background-repeat: no-repeat;
 }
-.modes { display: grid; grid-template-columns: 1.1fr 1fr 1fr; gap: 9px; margin-bottom: 21px; }
+.modes { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 9px; margin-bottom: 21px; }
 .modes > * {
   position: relative;
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
-  font: 700 16px/1.45 var(--font-pixel);
+  flex-direction: column;
+  gap: 6px;
+  font: 700 15px/1.45 var(--font-pixel);
   border: 2px solid #415382;
   padding: 13px 0;
   background: #151c40;
   color: #dce4ff;
   box-shadow: 0 3px #0b102d;
-  text-align: left;
+  text-align: center;
 }
 .modes svg { width: 29px; height: 29px; }
 .modes small {
@@ -165,8 +166,8 @@
   .outcrop { width: min(34%, 152px); }
   .horizon { height: 24%; }
   .join-panel { padding: 18px 16px 24px; }
-  .modes { grid-template-columns: repeat(3, minmax(0,1fr)); gap: 6px; margin-bottom: 16px; }
-  .modes > * { flex-direction: column; padding: 9px 0; gap: 4px; font-size: clamp(12px, 3.4vw, 16px); text-align: center; }
+  .modes { grid-template-columns: repeat(2, minmax(0,1fr)); gap: 8px; margin-bottom: 16px; }
+  .modes > * { flex-direction: row; padding: 9px 0; gap: 7px; font-size: clamp(13px, 3.65vw, 16px); text-align: left; }
   .modes svg { width: 24px; height: 24px; }
   .modes small { font-size: clamp(6px, 1.6vw, 7px); margin-top: 4px; }
   .join-panel form { gap: 14px; }
@@ -203,4 +204,15 @@
 @media (min-width: 821px) and (max-height: 745px) {
   .landing { padding: 0 0 15px; }
   .credits { padding-block: 12px; }
+}
+
+.modal:has(.student-registration) { width: min(644px, 94%); max-height: 93dvh; overscroll-behavior: contain; }
+.modal:has(.student-registration) > div > div:first-child { margin-bottom: 14px; }
+.student-registration button:disabled { cursor: not-allowed; }
+.consent-box { padding: 16px; border: 2px solid var(--color-line); background: var(--color-well); }
+.consent-box dt { color: var(--color-ink); font-weight: 750; }
+@media (max-width: 639px) {
+  .modal:has(.student-registration) > div { padding: 20px 17px 26px; }
+  .consent-box { padding: 12px; }
+  .consent-box dt:not(:first-child) { margin-top: 6px; }
 }
