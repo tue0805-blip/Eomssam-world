@@ -9,6 +9,7 @@ import PasswordGate from './components/PasswordGate'
 import { AuthProvider, useProfile, useUser } from './lib/auth'
 import Home from './pages/Home'
 
+const Profile = lazy(() => import('./pages/Profile'))
 const Play = lazy(() => import('./pages/Play'))
 const Teacher = lazy(() => import('./pages/Teacher'))
 const Quizzes = lazy(() => import('./pages/Quizzes'))
@@ -54,6 +55,7 @@ const router = createBrowserRouter([{
         { path: 'results/:roomId', element: <TeacherResults /> },
       ],
     },
+    { path: '/profile', element: <Profile /> },
     { path: '/play/:pin', element: <Play /> },
     { path: '*', element: <Navigate to="/" replace /> },
   ],

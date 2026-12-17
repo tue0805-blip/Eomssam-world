@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { ArrowLeft, ArrowRight, ChartColumn, Check, Eye, Maximize, Minimize, Play, Trophy, X } from 'lucide-react'
 import { QRCodeSVG } from 'qrcode.react'
 import { Link, Navigate, useParams } from 'react-router-dom'
+import { PixelAvatar } from '../components/pixel/PixelAvatars'
 import { PixelExplorer, PixelFlask } from '../components/pixel/PixelIcons'
 import Countdown from '../components/Countdown'
 import GoldBoard from '../components/GoldBoard'
@@ -59,7 +60,8 @@ function Lobby({ room, players, busy, advance, kick }: Controls & { kick: (playe
           <ul className="flex max-h-[42svh] flex-wrap content-start gap-3 overflow-y-auto p-1">
             {players.map(player => (
               <li key={player.player_id} className="flex max-w-full items-center gap-2 border-2 bg-well pl-4 text-xl font-bold">
-                <span className="wrap-anywhere">{player.nickname}</span>
+                <PixelAvatar avatarId={player.avatar_id} size={36} />
+                <span className="min-w-0 wrap-anywhere">{player.nickname}</span>
                 <button type="button" className="p-3 hover:bg-crimson/15 hover:text-alert" disabled={busy}
                   aria-label={player.nickname + ' 강제 퇴장'} title="강제 퇴장" onClick={() => kick(player)}>
                   <X size={20} strokeWidth={2.5} />

@@ -3,6 +3,7 @@ import { Link, Navigate, useParams } from 'react-router-dom'
 import { ChevronDown, CircleCheck, CircleMinus, CircleX, Users, WifiOff } from 'lucide-react'
 import Leaderboard, { FinalResults } from '../components/Leaderboard'
 import { ClassicHud } from '../components/PlayerHud'
+import { PixelAvatar } from '../components/pixel/PixelAvatars'
 import { PixelExplorer, PixelFlask, PixelHeart } from '../components/pixel/PixelIcons'
 import StudentQuestion from '../components/StudentQuestion'
 import { useProfile, useUser } from '../lib/auth'
@@ -20,11 +21,21 @@ function Waiting({ room, players, userId }: { room: Room; players: Player[]; use
         <span className="flex items-center gap-2" aria-live="polite"><Users size={21} /> 참가 {players.length}명</span>
       </div>
       <div aria-hidden="true" className="lab-bench">
-        <PixelExplorer size={64} /><PixelFlask size={108} /><PixelExplorer size={64} />
+        <PixelAvatar avatarId={me?.avatar_id} size={64} /><PixelFlask size={108} /><PixelExplorer size={64} />
       </div>
       <h1 className="text-2xl font-black sm:text-4xl">실험실 <span>입장 완료!</span></h1>
-      {me && <p className="mt-4 text-xl font-bold wrap-anywhere"><strong className="text-brand">{me.nickname}</strong>님, 반가워요!</p>}
+      {me && <p className="mt-4 text-xl font-bold wrap-anywhere"><PixelAvatar className="mr-2 inline-block" avatarId={me.avatar_id} /><strong className="text-brand">{me.nickname}</strong>님, 반가워요!</p>}
       <p className="mt-2 font-medium text-muted">마스터가 시작할 때까지 대기 중…</p>
+      {players.length > 1 && (
+        <ul aria-label="함께 탐험하는 친구들" className="mt-5 flex max-h-48 flex-wrap justify-center gap-2 overflow-y-auto">
+          {players.filter(player => player.player_id !== userId).map(player =>
+            <li key={player.player_id} className="flex max-w-full items-center gap-2 border-2 bg-well px-3 py-1.5 font-bold">
+              <PixelAvatar avatarId={player.avatar_id} size={28} />
+              <span className="min-w-0 wrap-anywhere">{player.nickname}</span>
+            </li>
+          )}
+        </ul>
+      )}
       {room.game_mode === 'gold_quest' && (
         <p className="mt-4 bg-gold/15 p-3 font-bold">
           골드 퀘스트 · {room.duration_sec / 60}분<br />
@@ -81,13 +92,17 @@ function AnswerHistory({ marks }: Pick<Summary, 'marks'>) {
   )
 }
 
-function Results(props: PlayProps & { players: Player[] }) {
+function Results(props: PlayProps & { players: Player[]; userId: string }) {
   const { data: result, error } = useSnapshot(props, readSummary)
   if (!result) return <p role="status" className="panel p-6 text-center font-bold">{error || '내 결과를 불러오는 중…'}</p>
+  const me = props.players.find(player => player.player_id === props.userId)
   if (result.status === 'finished') return (
     <div className="grid gap-6">
       <section className="panel p-4 text-center sm:p-7">
-        <p className="font-bold text-brand wrap-anywhere">{result.nickname}님의 최종 결과</p>
+        <p className="font-bold text-brand wrap-anywhere">
+          <PixelAvatar className="mr-2 inline-block" avatarId={me?.avatar_id} />{result.nickname}님의 최종 결과
+        </p>
+        {me?.xp_awarded != null && <p className="mt-2 text-xl font-bold text-mint">+{me.xp_awarded} XP</p>}
         <h1 className="mt-1 mb-5 text-3xl font-black sm:text-4xl">퀴즈가 끝났어요!</h1>
         {result.question_count ? <div className="grid gap-4">
           <PersonalStats result={result} />
@@ -156,7 +171,7 @@ function PlayerRoom({ pin, userId }: { pin: string; userId: string }) {
         : room.game_mode === 'gold_quest' ?
           <GoldPlay room={room} players={players} userId={userId} offline={offline} refresh={refresh} />
         : screen === 'question' ? <StudentQuestion key={roundKey} room={room} refresh={refresh} offline={offline} />
-        : <Results key={roundKey} room={room} refresh={refresh} players={players} />}
+        : <Results key={roundKey} userId={userId} room={room} refresh={refresh} players={players} />}
     </main>
   )
 }

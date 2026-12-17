@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { ArrowLeft, ChartNoAxesColumn, Download, ListChecks, Target, Users } from 'lucide-react'
+import { PixelAvatar } from '../components/pixel/PixelAvatars'
 import { PixelCoin, PixelCrown } from '../components/pixel/PixelIcons'
 import { Link, useParams } from 'react-router-dom'
 import { accuracy, attempts, reportCsv, seconds, type ClassicReport, type RoomReport } from '../lib/report'
@@ -45,6 +46,7 @@ function PlayerTable(report: RoomReport) {
                       <span className="rank-chip">
                         {i + 1}
                       </span>
+                      <PixelAvatar avatarId={player.avatar_id} size={28} />
                       <span className="wrap-anywhere">{player.nickname}</span>
                     </div>
                   </th>

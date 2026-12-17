@@ -22,6 +22,8 @@ export async function getRole(userId: string) {
 const messages: Record<string, string> = {
   missing_config: 'Supabase 연결 설정이 필요합니다. 관리자에게 문의해 주세요.',
   invalid_student_code: '학번은 숫자 7자리로 입력해 주세요.',
+  invalid_avatar: '선택할 수 없는 아바타입니다.',
+  avatar_locked: '아직 잠긴 아바타예요. 레벨을 확인해 주세요.',
   invalid_student_name: '이름은 공백을 빼고 2~10자로 입력해 주세요.',
   privacy_required: '개인정보 수집 및 이용에 동의해 주세요.',
   weak_password: '비밀번호를 6자 이상으로 설정해 주세요. 더 안전한 조합을 사용해 보세요.',

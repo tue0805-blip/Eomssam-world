@@ -1,4 +1,5 @@
 import Papa from 'papaparse'
+import type { AvatarId } from '../components/pixel/PixelAvatars'
 
 type Counts = { correct_count: number; answered_count: number }
 type ReportDetails = {
@@ -11,6 +12,7 @@ export type ClassicReport = ReportDetails & {
   game_mode?: 'classic'
   question_count: number
   players: (Counts & {
+    avatar_id: AvatarId
     player_id: string
     nickname: string
     score: number
@@ -20,6 +22,7 @@ export type ClassicReport = ReportDetails & {
 }
 
 type GoldPlayer = {
+  avatar_id: AvatarId
   player_id: string
   nickname: string
   gold: number

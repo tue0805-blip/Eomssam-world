@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import type { AvatarId } from '../components/pixel/PixelAvatars'
 import { useUser } from './auth'
 import { errorText, getClient } from './supabase'
 import { goldRank } from './goldLive'
@@ -18,6 +19,7 @@ export type Room = {
   submitted_count: number
 }
 export type Player = {
+  avatar_id: AvatarId; final_rank: number | null; xp_awarded: number | null
   player_id: string; nickname: string; score: number; streak: number
   gold: number; correct_count: number; wrong_count: number; joined_at: string
 }
@@ -132,7 +134,7 @@ export function useRoom(pin: string) {
           return
         }
         const roster = await db.from('room_players')
-          .select('player_id,nickname,score,streak,kicked_at,joined_at,gold,correct_count,wrong_count').eq('room_id', next.id)
+          .select('player_id,nickname,avatar_id,final_rank,xp_awarded,score,streak,kicked_at,joined_at,gold,correct_count,wrong_count').eq('room_id', next.id)
           .order(gold ? 'gold' : 'score', { ascending: false }).order('joined_at').order('player_id')
           .abortSignal(AbortSignal.timeout(10000))
         if (cancelled) return
@@ -141,7 +143,10 @@ export function useRoom(pin: string) {
         // A finished room's final DB snapshot supersedes any in-flight updates.
         const snapshot = roster.data.map(p => next.status === 'playing' ? changes.get(p.player_id) ?? p : p)
           .filter(p => !p.kicked_at)
-        setPlayers(gold ? snapshot.sort(goldRank) : snapshot)
+        if (next.status === 'finished') {
+          snapshot.sort((a, b) => (a.final_rank ?? Infinity) - (b.final_rank ?? Infinity))
+        } else if (gold) snapshot.sort(goldRank)
+        setPlayers(snapshot)
         failed = false
         setError('')
       } catch (err) {

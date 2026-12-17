@@ -6,6 +6,7 @@ import { attackText } from '../lib/goldLive'
 import { useGoldClock, useGoldEvents } from '../lib/useGoldLive'
 import { useGoldTurn } from '../lib/useGoldTurn'
 import type { Player, Room } from '../lib/useRoom'
+import { PixelAvatar } from './pixel/PixelAvatars'
 import { PixelCoin, PixelHeart } from './pixel/PixelIcons'
 import { PlayerStats, TimeMeter } from './PlayerHud'
 import { GoldFinal } from './GoldBoard'
@@ -92,7 +93,8 @@ function TargetPicker({ offer, players, disabled, choose, alerts, seconds }: {
           {players.map(player => (
             <button key={player.player_id} disabled={disabled} onClick={() => choose(player.player_id, player.nickname)}
               className="flex min-h-14 items-center justify-between gap-2 border-2 font-sans px-3 py-2 text-left text-lg font-bold enabled:hover:bg-well">
-              <span className="wrap-anywhere">{player.nickname}</span>
+              <PixelAvatar avatarId={player.avatar_id} size={28} />
+              <span className="min-w-0 grow wrap-anywhere">{player.nickname}</span>
               <strong className="shrink-0 font-sans font-black text-gold tabular-nums">{gold(player.gold)}</strong>
             </button>
           ))}
@@ -186,7 +188,7 @@ export default function GoldPlay(props: Props) {
   </>
   return <>
     <div className="player-hud">
-      <PlayerStats name={me?.nickname} rank={me ? index + 1 : undefined}>
+      <PlayerStats avatarId={me?.avatar_id} name={me?.nickname} rank={me ? index + 1 : undefined}>
         {me && <Balance amount={me.gold} />}
       </PlayerStats>
       <TimeMeter remaining={seconds} duration={room.duration_sec} urgent={seconds !== null && seconds < 30}>

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { errorText, getClient } from './supabase'
 import type { Profile } from './student'
 
-const columns = 'id,role,student_code,display_name,class_name,approval_status,must_change_password,password_reset_at,privacy_agreed_at,rejection_reason,created_at'
+const columns = 'id,role,student_code,display_name,class_name,avatar_id,approval_status,must_change_password,password_reset_at,privacy_agreed_at,rejection_reason,created_at'
 
 async function readProfiles(id: string, roster: boolean, signal: AbortSignal): Promise<Profile[]> {
   const client = getClient()

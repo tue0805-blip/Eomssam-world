@@ -2,6 +2,7 @@ import { memo, useEffect, useRef, useState } from 'react'
 import { ArrowDown, ArrowUp, ArrowLeftRight, HandCoins, Sparkles, Square, Timer } from 'lucide-react'
 import { formatGoldTime, type GoldEvent } from '../lib/goldQuestApi'
 import type { Player } from '../lib/useRoom'
+import { PixelAvatar } from './pixel/PixelAvatars'
 import { PixelBolt, PixelCoin, PixelCrown } from './pixel/PixelIcons'
 import './GoldBoard.css'
 
@@ -60,6 +61,7 @@ function LiveRow({ player, rank }: { player: Player; rank: number }) {
           <span className="sr-only">{movement > 0 ? '계단 상승' : '계단 하락'}</span>
         </span>}
       </div>
+      <PixelAvatar avatarId={player.avatar_id} className="size-7 sm:size-10" />
       <span className="min-w-0 grow text-lg leading-relaxed wrap-anywhere sm:text-[clamp(1.25rem,2vw,2rem)]">{player.nickname}</span>
       <div className="flex max-w-[58%] flex-wrap-reverse items-center justify-end gap-x-3 gap-y-1">
         {!!gain && <span key={player.gold} className={'gold-board-change px-2 text-sm sm:text-lg lg:text-xl ' +
@@ -134,7 +136,10 @@ export function GoldFinal({ players, userId }: { players: Player[]; userId?: str
   return (
     <div className="grid min-w-0 gap-6 tabular-nums">
       {me && <div className="bg-well p-4 text-center font-bold text-white">
-        <h2 className="mb-2 text-lg wrap-anywhere">{me.nickname}님의 최종 결과</h2>
+        <h2 className="mb-2 flex items-center justify-center gap-2 text-lg wrap-anywhere">
+          <PixelAvatar avatarId={me.avatar_id} />{me.nickname}님의 최종 결과
+        </h2>
+        {me.xp_awarded != null && <p className="text-lg text-mint">+{me.xp_awarded} XP</p>}
         <p className="flex flex-wrap justify-center gap-x-5 gap-y-1 text-xl font-black text-gold sm:text-2xl">
           <span>{myIndex + 1}위</span><span>{gold(me.gold)}</span><span>정답률 {accuracy(me)}</span>
         </p>
@@ -146,6 +151,7 @@ export function GoldFinal({ players, userId }: { players: Player[]; userId?: str
             {players.slice(0, 3).map((player, index) => (
               <li key={player.player_id} style={{ order: [2, 1, 3][index] }} className="@container min-w-0 flex-1 wrap-anywhere">
                 {!index && <PixelCrown className="mx-auto mb-1 size-10 sm:size-14" />}
+                <PixelAvatar avatarId={player.avatar_id} className="mx-auto mb-1 size-11 sm:size-16" />
                 <p className="font-black sm:text-2xl">{player.nickname}</p>
                 <p className={'mb-3 font-extrabold text-gold ' + (player.gold >= 1000000
                   ? 'text-[clamp(10px,12cqi,1.25rem)]' : 'text-sm sm:text-xl')}>{gold(player.gold)}</p>
@@ -156,7 +162,7 @@ export function GoldFinal({ players, userId }: { players: Player[]; userId?: str
               </li>
             ))}
           </ol>
-          <p className="mt-4 font-semibold">{players.length ? '동점일 때는 먼저 입장한 학생이 앞서요.' : '참가한 학생이 없어요.'}</p>
+          <p className="mt-4 font-semibold">{players.length ? '동점이면 정답 수가 많은 순, 그다음 참가자 ID 순이에요.' : '참가한 학생이 없어요.'}</p>
         </section>
         <section className="panel min-w-0 overflow-hidden p-1">
           <h2 className="flex items-center gap-2 p-4 text-xl font-black sm:p-6 sm:text-2xl">
@@ -172,6 +178,7 @@ export function GoldFinal({ players, userId }: { players: Player[]; userId?: str
                   <th scope="row" className="py-3 pl-3 text-left sm:pl-5">
                     <div className="flex items-center gap-1.5 sm:gap-3">
                       <span className={'min-w-6 p-1 text-center text-xs sm:min-w-8 sm:text-base ' + (medals[index] ?? 'bg-well')}>{index + 1}</span>
+                      <PixelAvatar avatarId={player.avatar_id} size={28} />
                       <span className="wrap-anywhere">{player.nickname}</span>
                     </div>
                   </th>

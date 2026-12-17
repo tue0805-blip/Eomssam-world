@@ -153,7 +153,7 @@
 }
 @media (max-width: 375px) {
   .topbar > div { gap: 5px; }
-  .nav-button svg { display: none; }
+  .topbar > div:not(.explorer-nav) .nav-button svg { display: none; }
 }
 @media (prefers-reduced-motion: no-preference) {
   .bubbles { animation: bubble 2s steps(3) infinite; }
@@ -314,4 +314,16 @@ tbody tr:hover { background: #223365; }
 @media (max-width: 639px) {
   thead { font-size: 13px; }
   .rank-chip { min-width: 1.65em; min-height: 1.65em; }
+}
+
+.profile-link { display: flex; align-items: center; gap: 8px; font: 700 16px var(--font-pixel); }
+.profile-link:hover, .profile-link.active { color: var(--color-mint); }
+@media (max-width: 530px) {
+  .explorer-nav { gap: 7px; }
+  .explorer-nav .nav-button span { display: none; }
+  .explorer-nav .profile-link { font-size: 13px; gap: 5px; }
+  .explorer-nav .profile-link svg { width: 24px; }
+}
+@media (max-width: 390px) {
+  .explorer-nav .profile-link svg { display: none; }
 }

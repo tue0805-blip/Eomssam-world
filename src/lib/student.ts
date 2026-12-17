@@ -1,3 +1,5 @@
+import type { AvatarId } from '../components/pixel/PixelAvatars'
+
 export type ApprovalStatus = 'pending' | 'approved' | 'rejected'
 export type Profile = {
   id: string
@@ -5,6 +7,7 @@ export type Profile = {
   student_code: string | null
   display_name: string | null
   class_name: string | null
+  avatar_id: AvatarId
   approval_status: ApprovalStatus
   must_change_password: boolean
   password_reset_at: string | null

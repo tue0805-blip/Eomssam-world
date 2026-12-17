@@ -1,3 +1,4 @@
+import { PixelAvatar } from './pixel/PixelAvatars'
 import { PixelCrown } from './pixel/PixelIcons'
 import { useUser } from '../lib/auth'
 import type { Player } from '../lib/useRoom'
@@ -12,11 +13,12 @@ export default function Leaderboard({ players, large = false, limit }: { players
       </h2>
       {players.length === 0 && <p>참여한 학생이 없어요.</p>}
       <ol className="grid gap-1">
-        {players.slice(0, limit).map(({ player_id, nickname, score }, i) => (
+        {players.slice(0, limit).map(({ player_id, nickname, avatar_id, score }, i) => (
           <li key={player_id} className={'rank-entry flex items-center gap-3 px-2 py-3 text-lg leading-relaxed font-bold sm:text-[1em] ' +
             (player_id === user?.id ? 'bg-plasma/15 text-brand' : '')}>
             <span className="rank-chip">{i + 1}</span>
-            <span className="wrap-anywhere">{nickname}</span>
+            <PixelAvatar avatarId={avatar_id} size={large ? 40 : 32} />
+            <span className="min-w-0 wrap-anywhere">{nickname}</span>
             <span className="ml-auto text-gold tabular-nums whitespace-nowrap">{score.toLocaleString()}점</span>
           </li>
         ))}
@@ -40,6 +42,7 @@ export function FinalResults({ players }: { players: Player[] }) {
           {players.slice(0, 3).map((player, i) => (
             <div key={player.player_id} style={{ order: [2,1,3][i] }} className="flex-1 max-w-48 min-w-0">
               {!i && <PixelCrown size={46} className="mx-auto mb-2" />}
+              <PixelAvatar avatarId={player.avatar_id} className="mx-auto mb-1 size-11 sm:size-16" />
               <p className="font-extrabold wrap-anywhere sm:text-2xl">{player.nickname}</p>
               <p className="font-bold text-gold mb-3 sm:text-xl tabular-nums wrap-anywhere">{player.score.toLocaleString()}점</p>
               <div className={'podium-block border-2 border-b-0 pt-2 sm:pt-4 text-3xl sm:text-6xl font-black ' + podium[i]}>
@@ -49,7 +52,7 @@ export function FinalResults({ players }: { players: Player[] }) {
           ))}
         </div>
         <p className="border-t-4 pt-4 text-sm sm:text-lg font-bold">
-          {players.length ? '동점일 때는 먼저 입장한 학생이 앞섭니다.' : '참여한 학생이 없습니다.'}
+          {players.length ? '동점이면 정답 수가 많은 순, 그다음 참가자 ID 순입니다.' : '참여한 학생이 없습니다.'}
         </p>
       </section>
       <Leaderboard players={players} large />
