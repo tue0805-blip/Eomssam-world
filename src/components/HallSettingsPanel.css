@@ -1,0 +1,59 @@
+.hall-admin { display: grid; gap: 24px; padding: clamp(18px, 3vw, 34px); }
+.hall-master, .hall-option, .hall-limits button {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  padding: 15px;
+  background: var(--color-well);
+  border: 2px solid var(--color-line);
+}
+.hall-master { padding: 22px; justify-content: space-between; flex-wrap: wrap; }
+.hall-master[data-open=true] { background: #113645; border-color: #299679; }
+.hall-master button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 19px;
+  gap: 16px;
+  min-height: 60px;
+  min-width: 226px;
+  background: #354069;
+  border: 2px solid #8796c6;
+  box-shadow: inset 0 4px #ffffff26, 0 4px #060d26;
+}
+.hall-master button[aria-checked=true] { background: var(--color-mint); color: var(--color-night); border-color: #82ffd3; }
+.hall-master button span { display: flex; padding: 4px; width: 56px; background: #12162d; }
+.hall-master button span::after { content: ''; width: 20px; height: 20px; background: #b7c4db; }
+.hall-master button[aria-checked=true] span::after { background: var(--color-mint); transform: translateX(28px); }
+.hall-option { font: 650 17px/1.5 var(--font-sans); cursor: pointer; }
+.hall-option input { flex-shrink: 0; width: 23px; height: 23px; margin-left: auto; cursor: pointer; }
+.hall-option:has(input:checked) { background: #1b3152; border-color: #38729a; }
+.hall-limits { display: flex; gap: 8px; flex-wrap: wrap; }
+.hall-limits button { justify-content: center; padding: 10px; min-width: 104px; }
+.hall-limits button[aria-pressed=true] { color: var(--color-night); background: var(--color-gold); border-color: #fff0bf; }
+.hall-option:hover, .hall-limits button:hover { border-color: var(--color-gold); }
+.hall-saved {
+  position: fixed;
+  top: 18px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: max-content;
+  max-width: 94vw;
+  background: #102c37;
+  color: var(--color-mint);
+  box-shadow: 4px 5px #040918;
+  border: 2px solid currentColor;
+  font-weight: 700;
+  padding: 10px 16px;
+}
+@media (max-width: 640px) {
+  .hall-master { padding: 14px; }
+  .hall-master p, .hall-option { font-size: 15px; }
+  .hall-option { padding: 12px 9px; gap: 8px; }
+  .hall-master button, .hall-admin .btn { width: 100%; }
+  .hall-limits button { flex: 1; min-width: 42%; }
+}

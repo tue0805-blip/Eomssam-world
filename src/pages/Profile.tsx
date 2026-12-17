@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { ArrowRight, LockKeyhole, RefreshCw } from 'lucide-react'
-import { Navigate, useNavigate, useSearchParams } from 'react-router-dom'
+import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom'
 import RoomPin from '../components/RoomPin'
 import { AVATAR_CATALOG, PixelAvatar, type AvatarId } from '../components/pixel/PixelAvatars'
 import { PixelAtom, PixelBolt, PixelChestOpen, PixelCrown, PixelFlask, PixelPlanet } from '../components/pixel/PixelIcons'
@@ -214,7 +214,10 @@ function Explorer() {
 
   return (
     <main className="explorer-page">
-      <p className="pixel-caption flex items-center gap-3"><span aria-hidden="true">▶</span> EXPLORER PROFILE</p>
+      <div className="explorer-title">
+        <p className="pixel-caption flex items-center gap-2"><span aria-hidden="true">▶</span> EXPLORER PROFILE</p>
+        <Link className="hall-link" to="/hall-of-fame"><PixelCrown size={24} />명예의 전당</Link>
+      </div>
       {error && <div className="panel flex flex-wrap items-center justify-between gap-2 p-5">
         <p role="alert" className="error">{error}</p>
         <button className="btn secondary" onClick={() => setRevision(i => i + 1)}><RefreshCw size={17} />다시 시도</button>

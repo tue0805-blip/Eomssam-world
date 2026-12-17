@@ -2,10 +2,21 @@
 
 교사가 방을 열고 문항을 진행하면 학생이 6자리 방 PIN으로 참여하는 실시간 퀴즈입니다. React, TypeScript, Vite, Tailwind CSS, React Router와 Supabase를 사용합니다.
 
+## 명예의 전당 설치와 공개 설정
+
+1. 탐험가 프로필까지 설치한 프로젝트에서는 Supabase **SQL Editor → New query**에서 [006_hall_of_fame.sql](supabase/migrations/006_hall_of_fame.sql) 전체를 한 번만 실행합니다. SQL은 `platform_settings`의 기본 행을 만들고 Realtime에 등록합니다. 이전 파일을 재실행할 필요가 없습니다.
+2. SQL 적용 후 앱을 배포합니다. Auth, Edge Function, Vercel 환경변수는 그대로 사용합니다. **학생 공개는 기본 OFF**입니다. 교사 대시보드의 **명예의 전당 설정 → 명예의 전당 미리보기**에서 공개 전 학년과 반을 선택해 살펴보세요.
+3. 학생에게 보여 줄 탭, 이름 마스킹, TOP 인원을 정합니다. 기본은 세 탭 모두 선택, 이름 마스킹 해제, TOP 15입니다. **학생 공개 ON**으로 바꾸면 승인된 학생이 상단 메뉴와 **내 프로필**에서 `/hall-of-fame`을 열 수 있습니다. 변경 사항은 즉시 저장되어 모든 학급에 적용됩니다.
+4. 학생 계정으로 화면을 열어 둔 뒤 마스킹을 켜고 이름이 가려지는지 확인합니다. 탭을 하나만 닫으면 다른 공개 탭으로 이동합니다. 전체 공개를 끄거나 모든 탭을 닫으면 학생 화면이 봉인됩니다.
+
+개인 순위는 누적 XP, 누적 정답 수, 참여 횟수가 높은 순입니다. 세 값이 같으면 공동 순위로 표시하고, 목록의 표시 순서와 인원 제한에는 참가자 ID 오름차순을 적용합니다. 목록에 들지 못한 학생도 본인 순위와 바로 앞 순위까지의 XP 차이를 확인할 수 있습니다. 학급 길드전은 같은 학년의 승인된 학생 전체를 학급별로 집계하고 반올림한 평균 XP, 총 XP 순으로 정렬합니다. 익명 참가자는 제외됩니다.
+
+학생의 학년과 학급은 서버에서 결정합니다. 7자리 학번의 앞 세 자리로 연도와 학년을 구분하고, 해당 형식의 학번이 없는 이전 계정은 학급명의 첫 단어를 별도 학년 키로 사용합니다. 학생은 다른 학년과 반을 선택할 수 없습니다. 랭킹 RPC에는 학번, 이메일, 사용자 ID가 포함되지 않습니다.
+
 ## 탐험가 프로필과 XP 설치
 
 1. 비밀번호 초기화까지 적용한 프로젝트에서는 Supabase **SQL Editor → New query**에서 [005_explorer_profile.sql](supabase/migrations/005_explorer_profile.sql) 전체만 한 번 실행합니다. 이전 마이그레이션을 다시 실행하지 마세요.
-2. SQL 성공 후 앱을 배포하고 새로고침합니다. Auth 설정, 환경변수, Edge Function 변경은 없습니다. 승인된 학생이 비밀번호 변경까지 마치면 **내 프로필**(`/profile`)에서 6자리 PIN으로 입장하고 최근 15판을 확인할 수 있습니다.
+2. SQL 성공 후 위의 **명예의 전당 설치와 공개 설정**에 따라 006을 적용하고 앱을 배포합니다. Auth 설정, 환경변수, Edge Function 변경은 없습니다. 승인된 학생이 비밀번호 변경까지 마치면 **내 프로필**(`/profile`)에서 6자리 PIN으로 입장하고 최근 15판을 확인할 수 있습니다.
 3. **과학 아바타**에서 기본 6종 중 하나를 장착합니다. 번개 마법사는 600 XP(Lv.5), 우주 드래곤은 2,400 XP(Lv.10)부터 가능하며 서버의 `update_my_avatar`에서 조건을 검사합니다. 참가 중인 방에도 반영되고 종료된 방의 모습은 유지됩니다. 익명 참가자는 슬라임으로 표시됩니다.
 
 게임이 종료되면 DB의 `award_xp_on_room_finish` 트리거가 순위와 XP를 한 번에 저장합니다. 강퇴된 학생은 집계에서 제외합니다. 익명 참가자도 순위에 포함되며 XP는 승인된 학생 계정에만 지급합니다. 기본 50 XP에 정답당 15 XP, 1~5위는 각각 100·70·40·20·20 XP를 더합니다. 프로필 정답률은 실제 제출한 답 중 정답의 비율입니다.
@@ -33,7 +44,7 @@ npx --yes supabase@2.122.1 functions deploy reset-student-password --project-ref
 
 1. [004_password_reset.sql](supabase/migrations/004_password_reset.sql)은 **003_student_approval.sql 다음**에 한 번만 실행합니다. 같은 번호의 기존 마이그레이션이 있으므로 `db push`로 전체 파일을 다시 적용하지 마세요. SQL Editor에서 이 파일을 이미 실행했다면 두 번째 명령을 건너뜁니다.
 2. [Edge Function](supabase/functions/reset-student-password/index.ts)은 Supabase에서 기본으로 제공하는 `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`를 사용합니다. 서비스 역할 키는 브라우저 코드와 Vercel에 넣지 마세요. `--use-api`로 Docker 없이 배포합니다. `--no-verify-jwt`는 게이트웨이의 기존 JWT 검사만 끕니다. 함수는 직접 Auth의 `getUser(token)`으로 서명을 포함한 토큰 유효성을 확인하고 DB에서 교사 권한을 검사합니다. 인증이나 권한 확인에 실패하면 초기화를 진행하지 않습니다.
-3. 두 명령이 성공하면 위의 **탐험가 프로필과 XP 설치**에 따라 005를 적용하고 프런트엔드를 배포합니다. 교사 화면에서 **학생 승인 관리 → 비번 초기화**를 엽니다. 공유 화면을 끄고 학생 본인을 확인한 후 **초기화 실행**을 누릅니다. 소문자와 숫자 10자로 된 임시 비밀번호는 발급 창에서 한 번 확인할 수 있습니다. 복사했다면 학생에게만 전달하고 클립보드도 비워 주세요.
+3. 두 명령이 성공하면 위의 **탐험가 프로필과 XP 설치**에 따라 005와 006을 순서대로 적용하고 프런트엔드를 배포합니다. 교사 화면에서 **학생 승인 관리 → 비번 초기화**를 엽니다. 공유 화면을 끄고 학생 본인을 확인한 후 **초기화 실행**을 누릅니다. 소문자와 숫자 10자로 된 임시 비밀번호는 발급 창에서 한 번 확인할 수 있습니다. 복사했다면 학생에게만 전달하고 클립보드도 비워 주세요.
 4. 학생은 기존 학번으로 로그인합니다. 예전 개인 PIN 계정은 **기존 개인 PIN 4자리로 로그인**을 선택하고 임시 비밀번호를 입력합니다. 6자 이상의 다른 비밀번호를 저장하면 원래 승인 상태가 유지됩니다. 변경 후에도 이전 PIN 계정은 같은 로그인 메뉴에서 새 비밀번호를 사용합니다.
 
 Auth에서 암호가 변경되는 트랜잭션 안에서 DB 트리거가 강제 변경 표시와 담당 교사, 시각을 함께 기록합니다. 암호 원문이나 해시를 별도 테이블로 복사하지 않습니다. 교사가 발급한 뒤 다시 실제 암호 변경이 있어야 본인의 `clear_must_change_password()`가 잠금을 해제합니다. 응답이 끊겨 발급 결과를 확인할 수 없다면 명단의 최근 초기화 시각을 확인하세요. 동시 발급 잠금은 최대 2분이며 필요하면 새로 발급하세요.
@@ -120,7 +131,7 @@ CSV의 보기는 4개가 모두 필요합니다. 화면의 보기 1~4는 CSV의 
 
 ## 테스트
 
-테스트 프로젝트의 SQL Editor에서 [quiz.sql](supabase/tests/quiz.sql), [results.sql](supabase/tests/results.sql), [gold_quest.sql](supabase/tests/gold_quest.sql), [student_approval.sql](supabase/tests/student_approval.sql), [password_reset.sql](supabase/tests/password_reset.sql), [explorer_profile.sql](supabase/tests/explorer_profile.sql)을 각각 실행하면 가입과 승인, 접근 권한, 정답 비노출, 채점, 상태 전환, 응답 시간과 결과 집계, 강제 비밀번호 변경, XP 중복 지급 방지와 아바타 해금을 검사합니다. 테스트 데이터는 마지막에 롤백됩니다. 실제 Auth와 Realtime은 교사·학생 브라우저를 분리해 확인합니다.
+테스트 프로젝트의 SQL Editor에서 [quiz.sql](supabase/tests/quiz.sql), [results.sql](supabase/tests/results.sql), [gold_quest.sql](supabase/tests/gold_quest.sql), [student_approval.sql](supabase/tests/student_approval.sql), [password_reset.sql](supabase/tests/password_reset.sql), [explorer_profile.sql](supabase/tests/explorer_profile.sql), [hall_of_fame.sql](supabase/tests/hall_of_fame.sql)을 각각 실행하면 가입과 승인, 접근 권한, 정답 비노출, 채점, 상태 전환, 응답 시간과 결과 집계, 강제 비밀번호 변경, XP 중복 지급 방지, 아바타 해금, 명예의 전당 접근 권한과 마스킹 및 순위를 검사합니다. 테스트 데이터는 마지막에 롤백됩니다. 실제 Auth와 Realtime은 교사·학생 브라우저를 분리해 확인합니다.
 
 골드 퀘스트에서 상자 선택 전과 대상 선택 중에 새로고침해 진행이 유지되는지 확인합니다. 학생 두 명으로 뺏기와 바꾸기를 진행해 피격 알림, 잔액과 순위를 비교합니다. 네트워크를 잠시 끊었다가 복구한 후 타이머와 결과도 비교합니다.
 

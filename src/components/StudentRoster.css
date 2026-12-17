@@ -98,6 +98,8 @@
   .workspace-tabs, .status-tabs { gap: 6px; }
   .workspace-tabs button, .status-tabs button { padding: 11px 4px; gap: 5px; font-size: 14px; flex: 1 0 auto; }
   .status-tabs button { flex-direction: column; font-size: 13px; gap: 0; flex-basis: 0; }
+  .workspace-tabs { flex-wrap: wrap; }
+  .workspace-tabs button { font-size: 13px; }
   .workspace-tabs button svg { width: 20px; }
   .workspace-tabs [role=status] { font-size: 9px; padding: 4px 3px; min-width: 21px; }
 }

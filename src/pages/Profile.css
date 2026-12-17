@@ -6,7 +6,8 @@
   gap: 24px;
   font-variant-numeric: tabular-nums;
 }
-.explorer-page > .pixel-caption { color: #8de9ff; font-size: 12px; letter-spacing: .1em; margin: 0 0 -5px; }
+.explorer-title { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: -5px; }
+.explorer-title .pixel-caption { color: #8de9ff; font-size: 12px; letter-spacing: .1em; }
 .explorer-page > :is(.pixel-caption,div,p) { grid-column: 1 / -1; }
 .explorer-page > section { position: relative; padding: 26px; min-width: 0; }
 .explorer-page h2 { display: flex; align-items: center; gap: 9px; margin-bottom: 18px; font-size: 21px; }
@@ -208,7 +209,7 @@
 }
 @media(max-width: 620px) {
   .explorer-page { width: calc(100% - 32px); margin-top: 12px; gap: 19px; }
-  .explorer-page > .pixel-caption { font-size: 10px; }
+  .explorer-title .pixel-caption { font-size: 9px; letter-spacing: 0; }
   .explorer-page > section { padding: 18px 15px 21px; }
   .explorer-page h2 { font-size: 18px; gap: 7px; margin-bottom: 14px; }
   .explorer-hero { grid-template-columns: 31% minmax(0,1fr); gap: 16px 14px; }

@@ -153,7 +153,7 @@
 }
 @media (max-width: 375px) {
   .topbar > div { gap: 5px; }
-  .topbar > div:not(.explorer-nav) .nav-button svg { display: none; }
+  .topbar > div:not(.hall-nav) .nav-button svg { display: none; }
 }
 @media (prefers-reduced-motion: no-preference) {
   .bubbles { animation: bubble 2s steps(3) infinite; }
@@ -318,12 +318,33 @@ tbody tr:hover { background: #223365; }
 
 .profile-link { display: flex; align-items: center; gap: 8px; font: 700 16px var(--font-pixel); }
 .profile-link:hover, .profile-link.active { color: var(--color-mint); }
-@media (max-width: 530px) {
-  .explorer-nav { gap: 7px; }
-  .explorer-nav .nav-button span { display: none; }
-  .explorer-nav .profile-link { font-size: 13px; gap: 5px; }
-  .explorer-nav .profile-link svg { width: 24px; }
+.world-links { display: flex; align-items: center; gap: 20px; }
+.hall-link {
+  display: inline-flex;
+  justify-content: center;
+  gap: 7px;
+  align-items: center;
+  border: 2px solid #9f793b;
+  padding: 6px 12px;
+  color: var(--color-gold);
+  background: #302641;
+  font: 700 15px/1.4 var(--font-pixel);
+  box-shadow: inset 0 2px #664353, 0 3px #07091f;
 }
-@media (max-width: 390px) {
-  .explorer-nav .profile-link svg { display: none; }
+.hall-link:hover, .hall-link.active { border-color: var(--color-gold); background: #503544; }
+.hall-link:active { transform: translateY(2px); }
+@media (max-width: 875px) {
+  .topbar .hall-nav, .world-links { gap: 12px; }
+  .hall-nav .help span, .hall-nav .nav-button span { display: none; }
+  .hall-nav .nav-button svg { display: block; }
+  .profile-link, .hall-link { font-size: 14px; gap: 5px; }
+  .hall-link { padding: 5px 8px; }
+}
+@media (max-width: 640px) {
+  .topbar:has(.hall-nav) { display: grid; height: auto; grid-template-columns: 1fr auto auto; gap: 6px 12px; padding: 10px 0; }
+  .topbar .hall-nav { display: contents; }
+  .topbar .world-links { grid-column: 1/-1; grid-row: 2; gap: 8px; }
+  .topbar .world-links a { flex: 1; justify-content: center; }
+  .topbar .profile-link { border: 2px solid var(--color-line); background: var(--color-well); padding: 5px 6px; }
+  .topbar .profile-link svg { width: 24px; height: 24px; }
 }

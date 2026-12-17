@@ -5,7 +5,7 @@ import { login, signOut, useProfile, useUser } from '../lib/auth'
 import { errorText } from '../lib/supabase'
 import Dialog from './Dialog'
 import { PixelAvatar } from './pixel/PixelAvatars'
-import { PixelCap, PixelFlask } from './pixel/PixelIcons'
+import { PixelCap, PixelCrown, PixelFlask } from './pixel/PixelIcons'
 
 function TeacherLogin({ close }: { close: () => void }) {
   const navigate = useNavigate()
@@ -47,6 +47,7 @@ export default function Header() {
   const explorer = !user?.is_anonymous && profile?.role === 'student' &&
     profile.approval_status === 'approved' && !profile.must_change_password
   const navigate = useNavigate()
+  const hall = explorer || profile?.role === 'teacher'
   const [params, setParams] = useSearchParams()
   const [help, setHelp] = useState(false)
   const [error, setError] = useState('')
@@ -71,15 +72,16 @@ export default function Header() {
     <header>
       <nav className="topbar" aria-label="주 메뉴">
         <Link to="/" className="wordmark"><PixelFlask size={36} />Eomssam-world</Link>
-        <div className={'flex items-center gap-3 sm:gap-6' + (explorer ? ' explorer-nav' : '')}>
+        <div className={'flex items-center gap-3 sm:gap-6' + (hall ? ' hall-nav' : '') + (explorer ? ' explorer-nav' : '')}>
           <button className="help" aria-label="참여 방법" onClick={() => setHelp(true)}>
             <b aria-hidden="true">?</b><span className="hidden sm:inline">참여 방법</span>
           </button>
-          {explorer && (
-            <NavLink className="profile-link" to={'/profile' + (params.get('pin')?.match(/^\d{6}$/) ? '?pin=' + params.get('pin') : '')}>
+          {hall && <div className="world-links">
+            {explorer && <NavLink className="profile-link" to={'/profile' + (params.get('pin')?.match(/^\d{6}$/) ? '?pin=' + params.get('pin') : '')}>
               <PixelAvatar avatarId={profile.avatar_id} size={28} />내 프로필
-            </NavLink>
-          )}
+            </NavLink>}
+            <NavLink className="hall-link" to="/hall-of-fame"><PixelCrown size={24} />명예의 전당</NavLink>
+          </div>}
           {user ? (
             <button className="btn secondary nav-button" onClick={logout} aria-label="로그아웃"><LogOut size={19}/><span>로그아웃</span></button>
           ) : (
