@@ -11,6 +11,7 @@ import { AuthProvider, useProfile, useUser } from './lib/auth'
 import Home from './pages/Home'
 
 const HallOfFame = lazy(() => import('./pages/HallOfFame'))
+const Suggestions = lazy(() => import('./pages/Suggestions'))
 const Profile = lazy(() => import('./pages/Profile'))
 const Play = lazy(() => import('./pages/Play'))
 const Teacher = lazy(() => import('./pages/Teacher'))
@@ -58,6 +59,7 @@ const router = createBrowserRouter([{
       ],
     },
     { path: '/hall-of-fame', element: <HallOfFame /> },
+    { path: '/suggestions', element: <Suggestions /> },
     { path: '/profile', element: <Profile /> },
     { path: '/play/:pin', element: <Play /> },
     { path: '*', element: <Navigate to="/" replace /> },

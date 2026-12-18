@@ -2,6 +2,15 @@
 
 교사가 방을 열고 문항을 진행하면 학생이 6자리 방 PIN으로 참여하는 실시간 퀴즈입니다. React, TypeScript, Vite, Tailwind CSS, React Router와 Supabase를 사용합니다.
 
+## 연구실 건의함 설치와 운영
+
+1. 학번 수정까지 설치한 프로젝트에서 Supabase **SQL Editor → New query**를 엽니다. 서버용 조회 권한을 설정하는 `010_student_admin_read.sql`을 이미 적용했다면 다시 실행할 필요가 없습니다.
+2. [010_suggestion_board.sql](supabase/migrations/010_suggestion_board.sql) 전체를 빈 쿼리에 붙여 넣고 한 번 실행합니다. 이 저장소에는 같은 번호의 파일이 있어 파일명 전체를 확인하세요. SQL이 성공한 뒤 프런트엔드를 배포합니다. 별도 Edge Function, 환경변수, Realtime 설정은 필요하지 않습니다.
+3. 승인된 학생은 **건의함**(`/suggestions`)에서 분당 한 번 글을 남기고 미답변 상태인 본인 글을 삭제할 수 있습니다. 다른 학생에게는 작성자가 익명으로 표시됩니다. 제목·내용·공개 답변에는 개인정보를 적지 마세요.
+4. 교사는 **교사 대시보드 → 건의함 관리**(`/teacher?tab=suggestions`)에서 작성자를 확인하고 답변·진행 상태·공개 여부를 관리합니다. 관리 화면에는 실명이 나오므로 프로젝터 화면을 공유하기 전에 확인하세요. 숨김 글은 작성자와 교사에게만 보입니다.
+
+두 테이블은 직접 읽기와 쓰기가 차단됩니다. **Realtime Publication에 추가하지 마세요.** 열린 탭에서 미답변 수는 15초마다, 게시글은 30초마다 권한을 확인하는 RPC로 갱신됩니다. 공감·답변·숨김 등 조작 후에는 해당 화면이 즉시 다시 조회합니다. 테스트 DB용 [suggestion_board.sql](supabase/tests/suggestion_board.sql)은 접근 제한, 반환 필드, 재등록 제한, 공감 수, 답변과 숨김 처리를 확인하고 롤백합니다.
+
 ## 선지 섞기, 대상 선택 시간, 학번 수정 설치
 
 1. 배틀로얄의 `009_battle_arena.sql`을 적용한 뒤, Supabase **SQL Editor → New query**에 [009_shuffle_timeout_and_student_code.sql](supabase/migrations/009_shuffle_timeout_and_student_code.sql) 전체를 붙여 넣고 한 번만 실행합니다. 두 파일의 번호가 같으므로 파일명 전체를 확인하세요. 이 저장소에는 같은 번호의 마이그레이션이 여러 개 있어 `db push`로 일괄 적용하지 않습니다.

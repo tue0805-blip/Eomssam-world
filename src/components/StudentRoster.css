@@ -1,4 +1,8 @@
 .workspace-tabs, .status-tabs { display: flex; gap: 8px; }
+.workspace-tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+@media (max-width: 980px) {
+  .workspace-tabs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
 .workspace-tabs button, .status-tabs button {
   display: flex;
   justify-content: center;
@@ -98,8 +102,14 @@
   .workspace-tabs, .status-tabs { gap: 6px; }
   .workspace-tabs button, .status-tabs button { padding: 11px 4px; gap: 5px; font-size: 14px; flex: 1 0 auto; }
   .status-tabs button { flex-direction: column; font-size: 13px; gap: 0; flex-basis: 0; }
-  .workspace-tabs { flex-wrap: wrap; }
   .workspace-tabs button { font-size: 13px; }
   .workspace-tabs button svg { width: 20px; }
   .workspace-tabs [role=status] { font-size: 9px; padding: 4px 3px; min-width: 21px; }
+}
+@media (max-width: 390px) {
+  .workspace-tabs button { font-size: 12px; gap: 4px; }
+  .workspace-tabs button svg { width: 17px; }
+}
+@media (max-width: 349px) {
+  .workspace-tabs button svg { display: none; }
 }

@@ -4,11 +4,14 @@ import { Check, RefreshCw } from 'lucide-react'
 import { cleanName, validName, type ApprovalStatus, type Profile } from '../lib/student'
 import { errorText, getClient } from '../lib/supabase'
 import { useProfiles } from '../lib/useProfiles'
+import { getUnansweredSuggestionsCount } from '../lib/suggestionsApi'
+import { useSuggestionQuery } from '../lib/useSuggestionQuery'
 import Dialog from './Dialog'
 import PasswordResetDialog from './PasswordResetDialog'
 import StudentCodeDialog from './StudentCodeDialog'
 import HallSettingsPanel from './HallSettingsPanel'
-import { PixelCrown, PixelExplorer, PixelFlask } from './pixel/PixelIcons'
+import SuggestionBoard from './suggestions/SuggestionBoard'
+import { PixelCrown, PixelExplorer, PixelFlask, PixelLetter } from './pixel/PixelIcons'
 import './StudentRoster.css'
 
 const statusLabels = { pending: '승인 대기', approved: '승인 완료', rejected: '거절됨' }
@@ -244,6 +247,8 @@ export default function TeacherWorkspace({ userId, children }: { userId: string;
   const tab = params.get('tab')
   const students = tab === 'students'
   const hall = tab === 'hall'
+  const suggestions = tab === 'suggestions'
+  const unanswered = useSuggestionQuery(getUnansweredSuggestionsCount, 15000)
   function selectTab(next: string) {
     const query = new URLSearchParams(params)
     if (next) query.set('tab', next)
@@ -255,16 +260,22 @@ export default function TeacherWorkspace({ userId, children }: { userId: string;
   return (
     <>
       <div className="workspace-tabs mb-6" role="group" aria-label="교사 대시보드 메뉴">
-        <button aria-pressed={!students && !hall} onClick={() => selectTab('')}><PixelFlask />게임 관제실</button>
+        <button aria-pressed={!students && !hall && !suggestions} onClick={() => selectTab('')}><PixelFlask />게임 관제실</button>
         <button aria-pressed={students} onClick={() => selectTab('students')}>
           <PixelExplorer />학생 승인 관리
           <span role="status" aria-label={'승인 대기 ' + (pending ?? '확인 중')}>{pending ?? (roster.error ? '!' : '…')}</span>
         </button>
         <button aria-pressed={hall} onClick={() => selectTab('hall')}><PixelCrown />명예의 전당 설정</button>
+        <button aria-pressed={suggestions} onClick={() => selectTab('suggestions')}>
+          <PixelLetter />건의함 관리
+          <span role="status" title={unanswered.error || '공개된 미답변 건의'}
+            aria-label={'미답변 건의 ' + (unanswered.data ?? '확인 중')}>{unanswered.data ?? (unanswered.error ? '!' : '…')}</span>
+        </button>
       </div>
-      <div hidden={students || hall}>{children}</div>
+      <div hidden={students || hall || suggestions}>{children}</div>
       {hall && <HallSettingsPanel />}
       {students && <Roster {...roster} />}
+      {suggestions && <SuggestionBoard manage refreshCount={unanswered.refresh} />}
     </>
   )
 }

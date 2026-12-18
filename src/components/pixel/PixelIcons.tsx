@@ -60,6 +60,18 @@ export function PixelBolt(props: IconProps) {
   </Sprite>
 }
 
+export function PixelLetter(props: IconProps) {
+  return <Sprite {...props} grid={16}>
+    <path fill="#070c2d" d="M1 2h14v1h1v10h-1v1H1v-1H0V3h1z" />
+    <path fill="#5d84d8" d="M1 3h14v10H1z" />
+    <path fill="#c6f7ff" d="M1 4h14v8H1z" />
+    <path fill="#76acd9" d="M1 4h2v1h2v1h2v1h2V6h2V5h2V4h2v1h-1v1h-2v1h-1v1h1v1h1v1h1v1h1v1h-2v-1h-1v-1h-2V9H6v1H4v1H3v1H1v-1h1v-1h1V9h1V8h1V7H4V6H2V5H1z" />
+    <path fill="#fff" d="M1 3h14v1h-2v1h-2v1H9v1H7V6H5V5H3V4H1z" />
+    <path fill="#d53165" d="M6 6h2v1h1V6h1v3H9v1H7V9H6z" />
+    <path fill="#ff7585" d="M6 6h2v2H6zM9 6h1v2H9z" />
+  </Sprite>
+}
+
 export function PixelHeart(props: IconProps) {
   return <Sprite {...props} grid={16}>
     <path fill="#c02b62" d="M2 2h4v1h1v1h2V3h1V2h4v1h1v1h1v4h-1v1h-1v1h-1v1h-1v1h-1v1h-1v1H9v1H7v-1H6v-1H5v-1H4v-1H3v-1H2V9H1V8H0V4h1V3h1z"/>

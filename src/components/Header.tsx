@@ -7,7 +7,7 @@ import Dialog from './Dialog'
 import SoundToggleButton from './pixel/SoundToggleButton'
 import { useSound } from '../contexts/SoundContext'
 import { PixelAvatar } from './pixel/PixelAvatars'
-import { PixelCap, PixelCrown, PixelFlask } from './pixel/PixelIcons'
+import { PixelCap, PixelCrown, PixelFlask, PixelLetter } from './pixel/PixelIcons'
 
 function TeacherLogin({ close }: { close: () => void }) {
   const { play } = useSound()
@@ -85,6 +85,7 @@ export default function Header() {
               <PixelAvatar avatarId={profile.avatar_id} size={28} />내 프로필
             </NavLink>}
             <NavLink className="hall-link" to="/hall-of-fame"><PixelCrown size={24} />명예의 전당</NavLink>
+            <NavLink className="hall-link suggestion-link" to="/suggestions"><PixelLetter size={24} />건의함</NavLink>
           </div>}
           {user ? (
             <button className="btn secondary nav-button" onClick={logout} aria-label="로그아웃"><LogOut size={19}/><span>로그아웃</span></button>
