@@ -5,6 +5,7 @@ import '@fontsource/press-start-2p/latin-400.css'
 import 'pretendard/dist/web/variable/pretendardvariable.css'
 import './styles.css'
 import Header from './components/Header'
+import { SoundProvider } from './contexts/SoundContext'
 import PasswordGate from './components/PasswordGate'
 import { AuthProvider, useProfile, useUser } from './lib/auth'
 import Home from './pages/Home'
@@ -64,5 +65,5 @@ const router = createBrowserRouter([{
 }])
 
 createRoot(document.getElementById('root')!).render(
-  <StrictMode><RouterProvider router={router} /></StrictMode>,
+  <StrictMode><SoundProvider><RouterProvider router={router} /></SoundProvider></StrictMode>,
 )

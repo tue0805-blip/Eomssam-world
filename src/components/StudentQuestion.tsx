@@ -3,6 +3,7 @@ import { CheckCircle2, Hourglass } from 'lucide-react'
 import { readRound, useSnapshot, type PlayProps } from '../lib/play'
 import { errorText, getClient } from '../lib/supabase'
 import { TimeMeter } from './PlayerHud'
+import { useCountdownSound } from '../contexts/SoundContext'
 
 function RemainingTime({ deadline, duration }: { deadline: number; duration: number }) {
   const [now, setNow] = useState(() => performance.now())
@@ -12,6 +13,7 @@ function RemainingTime({ deadline, duration }: { deadline: number; duration: num
   }, [])
   const remaining = Math.max(0, Math.min(duration, (deadline - now) / 1000))
   const seconds = Math.ceil(remaining)
+  useCountdownSound(seconds)
   return (
     <TimeMeter remaining={remaining} duration={duration} urgent={seconds <= 5}>{seconds}초</TimeMeter>
   )

@@ -2,6 +2,8 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { ArrowRight, LockKeyhole, RefreshCw } from 'lucide-react'
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom'
 import RoomPin from '../components/RoomPin'
+import LevelUpBanner from '../components/LevelUpBanner'
+import { useSound } from '../contexts/SoundContext'
 import { AVATAR_CATALOG, PixelAvatar, type AvatarId } from '../components/pixel/PixelAvatars'
 import { PixelAtom, PixelBolt, PixelChestOpen, PixelCrown, PixelFlask, PixelPlanet } from '../components/pixel/PixelIcons'
 import { joinRoom, useProfile, useUser } from '../lib/auth'
@@ -53,6 +55,7 @@ function Hero({ data }: { data: ExplorerProfile }) {
 }
 
 function QuestGate() {
+  const { play } = useSound()
   const [params] = useSearchParams()
   const [pin, setPin] = useState(() => params.get('pin')?.match(/^\d{6}$/)?.[0] ?? '')
   const [busy, setBusy] = useState(false)
@@ -88,7 +91,7 @@ function QuestGate() {
         </svg>
       </div>
       <h2><PixelBolt size={26} />빠른 퀘스트 입장</h2>
-      <form onSubmit={enter} onChange={() => setError('')} className="grid min-w-0 gap-4">
+      <form onSubmit={enter} onSubmitCapture={() => play('menuConfirm')} onChange={() => setError('')} className="grid min-w-0 gap-4">
         <RoomPin value={pin} onChange={setPin} />
         {error && <p className="error" role="alert">{error}</p>}
         <button className="pixel-btn" disabled={busy}>{busy ? '입장 중…' : '출발!'} <ArrowRight size={20} /></button>
@@ -223,6 +226,7 @@ function Explorer() {
         <button className="btn secondary" onClick={() => setRevision(i => i + 1)}><RefreshCw size={17} />다시 시도</button>
       </div>}
       {!data ? !error && <p role="status">탐험 기록을 불러오는 중…</p> : <>
+        {profile && <LevelUpBanner userId={profile.id} totalXp={data.total_xp} />}
         <Hero data={data} />
         <QuestGate />
         <Wardrobe data={data} equipped={avatar_id => {

@@ -1,7 +1,8 @@
-import { useState, type FormEvent, type ReactNode } from 'react'
+import { useState, type FormEvent, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react'
 import { ArrowRight } from 'lucide-react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import RoomPin from '../components/RoomPin'
+import { useSound } from '../contexts/SoundContext'
 import { StudentLogin, StudentPass, StudentRecords, StudentRegistration } from '../components/StudentAccess'
 import { joinRoom, useProfile, useUser } from '../lib/auth'
 import { errorText } from '../lib/supabase'
@@ -9,11 +10,12 @@ import { Credits, TitleScreen } from '../components/pixel/TitleScreen'
 import { PixelBolt, PixelCap, PixelExplorer, PixelFlask, PixelHeart } from '../components/pixel/PixelIcons'
 
 function EntryScreen({ children }: { children: ReactNode }) {
+  const { play } = useSound()
   return (
     <>
       <main className="landing">
         <TitleScreen />
-        <section className="pixel-panel join-panel">{children}</section>
+        <section className="pixel-panel join-panel" onSubmitCapture={() => play('menuConfirm')}>{children}</section>
       </main>
       <Credits />
     </>
@@ -21,6 +23,7 @@ function EntryScreen({ children }: { children: ReactNode }) {
 }
 
 export default function Home() {
+  const { play } = useSound()
   const navigate = useNavigate()
   const [params] = useSearchParams()
   const user = useUser()
@@ -33,6 +36,21 @@ export default function Home() {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const signedIn = user && !user.is_anonymous
+
+  function moveFocus(event: KeyboardEvent<HTMLDivElement>) {
+    const commands = Array.from(event.currentTarget.querySelectorAll<HTMLElement>('button:enabled, a'))
+    const current = commands.indexOf(event.target as HTMLElement)
+    if (current < 0 || event.altKey || event.metaKey || event.ctrlKey) return
+    const columns = commands.filter(item => item.offsetTop === commands[0].offsetTop).length
+    const step = columns < commands.length ? columns : 1
+    const shift = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -step, ArrowDown: step }[event.key]
+    if (!shift) return
+    event.preventDefault()
+    commands[(current + shift + commands.length) % commands.length].focus()
+    play('menuMove')
+  }
+
+  const hover = (event: PointerEvent) => { if (event.pointerType !== 'touch') play('menuMove') }
 
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
@@ -59,7 +77,7 @@ export default function Home() {
     <EntryScreen>
       <PixelCap className="mx-auto mb-3" size={60} />
       <h2 className="text-center text-2xl">교사로 로그인했어요</h2>
-      <button className="btn mt-8 w-full" onClick={() => navigate('/teacher')}>교사 대시보드 <ArrowRight /></button>
+      <button className="btn mt-8 w-full" onClick={() => { play('menuConfirm'); navigate('/teacher') }}>교사 대시보드 <ArrowRight /></button>
     </EntryScreen>
   )
   if (profile && profile.approval_status !== 'approved') return (
@@ -78,18 +96,19 @@ export default function Home() {
             {profile.student_code && <button className="text-sm text-brand underline underline-offset-4" onClick={() => setRecords(true)}>내 누적 기록</button>}
           </div>
         ) : (
-          <div className="modes" role="group" aria-label="참여 방식">
-            <button aria-pressed={!student} disabled={busy} onClick={() => { setStudent(false); setError('') }}>
+          <div className="modes" role="group" aria-label="참여 방식" onKeyDown={moveFocus}
+            onClick={event => { if ((event.target as Element).closest('button:enabled, a')) play('menuConfirm') }}>
+            <button onPointerEnter={hover} aria-pressed={!student} disabled={busy} onClick={() => { setStudent(false); setError('') }}>
               <PixelBolt /><span>방 코드로 입장<small>JOIN QUEST</small></span>
             </button>
-            <button aria-pressed={student} disabled={busy} onClick={() => { setStudent(true); setError('') }}>
+            <button onPointerEnter={hover} aria-pressed={student} disabled={busy} onClick={() => { setStudent(true); setError('') }}>
               <PixelExplorer /><span>학생 로그인<small>STUDENT LOGIN</small></span>
             </button>
-            <button aria-haspopup="dialog" disabled={busy} onClick={() => { setRegistering(true); setError('') }}>
+            <button onPointerEnter={hover} aria-haspopup="dialog" disabled={busy} onClick={() => { setRegistering(true); setError('') }}>
               <PixelHeart /><span>학생 회원가입<small>NEW EXPLORER</small></span>
             </button>
             <Link to={{ search: new URLSearchParams({ ...Object.fromEntries(params), teacher: '1' }).toString() }}
-              replace aria-haspopup="dialog">
+              replace aria-haspopup="dialog" onPointerEnter={hover}>
               <PixelCap /><span>교사 모드<small>LAB MASTER</small></span>
             </Link>
           </div>

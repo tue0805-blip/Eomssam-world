@@ -5,6 +5,8 @@ import { formatGoldTime, type GoldEvent, type OpenChests } from '../lib/goldQues
 import { attackText } from '../lib/goldLive'
 import { useGoldClock, useGoldEvents } from '../lib/useGoldLive'
 import { useGoldTurn } from '../lib/useGoldTurn'
+import { useCountdownSound, useSound } from '../contexts/SoundContext'
+import { chestRewardSfx } from '../lib/retroSfx'
 import type { Player, Room } from '../lib/useRoom'
 import { PixelAvatar } from './pixel/PixelAvatars'
 import { PixelCoin, PixelHeart } from './pixel/PixelIcons'
@@ -111,6 +113,26 @@ function GoldTurn({ room, userId, players, offline, refresh, alerts, seconds }: 
   const { step, busy, error, next, answer, open, target } = useGoldTurn(room.id, refresh)
   const disabled = busy || offline
   const state = step?.state
+  const { play } = useSound()
+  const previous = useRef<typeof step>(undefined)
+  const opening = useRef(false)
+  // Gold returns correctness, but no streak. Count confirmed turns for pitch
+  // only. Restoring a pending offer must not replay a win or a chest reveal.
+  const streak = useRef(0)
+  useEffect(() => {
+    const last = previous.current
+    previous.current = step
+    opening.current = false
+    if (last?.state === 'question' && (step?.state === 'choose_chest' || step?.state === 'wrong')) {
+      const correct = step.state === 'choose_chest'
+      streak.current = correct ? streak.current + 1 : 0
+      play(correct ? 'correct' : 'wrong', { streak: streak.current })
+    }
+    if (last?.state === 'choose_chest' && (step?.state === 'resolved' || step?.state === 'pick_target')) {
+      const reward = step.chests[step.selected_index]
+      play(chestRewardSfx(reward.kind, step.state === 'resolved' ? step.delta : reward.amount))
+    }
+  }, [step, play])
   useEffect(() => { window.scrollTo(0, 0) }, [state])
 
   if (!step || state === 'finished') return (
@@ -159,7 +181,11 @@ function GoldTurn({ room, userId, players, offline, refresh, alerts, seconds }: 
           {opened ? rewardName(opened.chests[opened.selected_index]) + ' 당첨!' : '보물상자를 골라요'}
         </h1>
       </div>
-      <Chests opened={opened} disabled={disabled} select={open} />
+      <Chests opened={opened} disabled={disabled} select={index => {
+        if (!opening.current) play('chestOpen')
+        opening.current = true
+        open(index)
+      }} />
       {step.state === 'choose_chest' && <p className="font-semibold text-muted" role="status">
         {busy ? '상자를 열고 있어요…' : '세 상자 중 하나만 열 수 있어요.'}
       </p>}
@@ -179,6 +205,7 @@ function GoldTurn({ room, userId, players, offline, refresh, alerts, seconds }: 
 export default function GoldPlay(props: Props) {
   const { room, userId, players, refresh } = props
   const { seconds, clockError } = useGoldClock(room, refresh, false)
+  useCountdownSound(seconds)
   const { alerts } = useGoldEvents(room, userId)
   const index = players.findIndex(p => p.player_id === userId)
   const me = players[index]

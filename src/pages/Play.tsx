@@ -1,4 +1,4 @@
-import { lazy, useEffect } from 'react'
+import { lazy, useEffect, useRef } from 'react'
 import { Link, Navigate, useParams } from 'react-router-dom'
 import { ChevronDown, CircleCheck, CircleMinus, CircleX, Users, WifiOff } from 'lucide-react'
 import Leaderboard, { FinalResults } from '../components/Leaderboard'
@@ -6,6 +6,8 @@ import { ClassicHud } from '../components/PlayerHud'
 import { PixelAvatar } from '../components/pixel/PixelAvatars'
 import { PixelExplorer, PixelFlask, PixelHeart } from '../components/pixel/PixelIcons'
 import StudentQuestion from '../components/StudentQuestion'
+import { FinishedLevel } from '../components/LevelUpBanner'
+import { useSound } from '../contexts/SoundContext'
 import { useProfile, useUser } from '../lib/auth'
 import { readSummary, stage, useSnapshot, type PlayProps, type Summary } from '../lib/play'
 import { useRoom, type Player, type Room } from '../lib/useRoom'
@@ -94,6 +96,15 @@ function AnswerHistory({ marks }: Pick<Summary, 'marks'>) {
 
 function Results(props: PlayProps & { players: Player[]; userId: string }) {
   const { data: result, error } = useSnapshot(props, readSummary)
+  const { play } = useSound()
+  // submit_answer deliberately withholds correctness until the teacher reveals it.
+  // This component is keyed by round. Ignore missed answers and reconnect snapshots.
+  const heard = useRef(false)
+  useEffect(() => {
+    if (heard.current || result?.status !== 'revealed' || result.is_correct == null) return
+    heard.current = true
+    play(result.is_correct ? 'correct' : 'wrong', { streak: result.streak })
+  }, [result, play])
   if (!result) return <p role="status" className="panel p-6 text-center font-bold">{error || '내 결과를 불러오는 중…'}</p>
   const me = props.players.find(player => player.player_id === props.userId)
   if (result.status === 'finished') return (
@@ -165,6 +176,8 @@ function PlayerRoom({ pin, userId }: { pin: string; userId: string }) {
         </div>
       )}
       {room?.game_mode === 'classic' && <ClassicHud key={room.id} room={room} players={players} userId={userId} />}
+      {room?.status === 'finished' && <FinishedLevel key={room.id} roomId={room.id}
+        award={players.find(player => player.player_id === userId)?.xp_awarded} />}
       {loading || !room || (error && !players.length && screen !== 'question')
         ? <p role="status" className="text-center">방을 확인하는 중…</p>
         : screen === 'waiting' ? <Waiting room={room} players={players} userId={userId} />

@@ -127,6 +127,25 @@
   box-shadow: 0 0 0 2px #38bdf83d;
 }
 .error { color: var(--color-alert); font-weight: 650; font-size: 16px; }
+.promotion-banner {
+  display: flex;
+  grid-column: 1 / -1;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+  padding: 13px 10px;
+  color: var(--color-gold);
+  border: 2px solid currentColor;
+  background: url('/stars.svg') center / 440px, linear-gradient(110deg, #2e2054, #162751);
+  box-shadow: inset 0 0 0 3px #0b0d1f, inset 0 0 0 4px #986848, 0 4px #07091f;
+  font: 700 clamp(14px, 2vw, 19px)/1.5 var(--font-pixel);
+}
+.promotion-banner strong { font: 400 clamp(10px, 1.6vw, 16px)/1.5 var(--font-arcade); }
+@media (prefers-reduced-motion: no-preference) {
+  .promotion-banner { animation: promotion 0.48s steps(5) both; }
+  @keyframes promotion { from { transform: translateY(6px); filter: brightness(1.7); } }
+}
 .topbar {
   width: min(93%, 1480px);
   margin: auto;
@@ -179,12 +198,13 @@
 }
 .player-stats {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr) auto minmax(max-content, 1fr) auto;
   gap: 8px;
   align-items: center;
   line-height: 1.55;
 }
-.player-stats > :last-child { justify-self: end; }
+.player-stats > :nth-child(3) { justify-self: end; }
+.player-stats > .sound-control { margin-left: 8px; }
 .time-meter { display: flex; align-items: center; gap: 10px; flex: 1; font: 700 20px/1.4 var(--font-pixel); }
 .hp-gauge {
   flex: 1;
@@ -243,8 +263,10 @@
 @media (max-width: 639px) {
   .question-panel { row-gap: 16px; }
   .player-hud { padding: 9px 10px; }
-  .player-stats { grid-template-columns: minmax(0, 1fr) auto auto; gap: 12px; font-size: 16px; }
-  .player-stats svg, .time-meter svg { width: 19px; height: 22px; }
+  .player-stats { grid-template-columns: minmax(0, 1fr) auto; gap: 4px 10px; font-size: 16px; }
+  .player-stats > .sound-control { grid-column: 2; grid-row: 1; margin-left: 0; }
+  .player-stats > :nth-child(2) { justify-content: start; max-width: 100%; }
+  .player-stats > span svg, .time-meter svg { width: 19px; height: 22px; }
   .player-stats > span { gap: 4px; }
   .time-meter { gap: 6px; font-size: 16px; }
   .hp-gauge { height: 15px; }

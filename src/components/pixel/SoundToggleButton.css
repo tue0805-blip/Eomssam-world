@@ -1,0 +1,86 @@
+.sound-control {
+  position: relative;
+  justify-self: end;
+  flex: none;
+  --sfx-ink: var(--color-mint);
+  --sfx-bg: #103646;
+  --sfx-edge: #368a90;
+}
+.sound-control[data-muted=true] {
+  --sfx-ink: #c3ccdf;
+  --sfx-bg: #212a49;
+  --sfx-edge: #64769d;
+}
+.sound-switch {
+  display: flex;
+  background: var(--sfx-bg);
+  border: 2px solid var(--sfx-edge);
+  box-shadow: inset 0 2px #ffffff16, 0 3px #060a21;
+}
+.sound-switch button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 36px;
+  color: var(--sfx-ink);
+  touch-action: manipulation;
+}
+.sound-power { min-width: 98px; padding: 0 8px; }
+.sound-power span { font: 700 13px/1 var(--font-pixel); white-space: nowrap; }
+.sound-switch .sound-setup { width: 35px; color: #ceddf9; border-left: 1px solid var(--sfx-edge); }
+.sound-switch button:is(:hover,:focus-visible,[aria-expanded=true]) { background: #ffffff14; color: white; }
+.sound-options {
+  position: absolute;
+  top: calc(100% + 10px);
+  right: 0;
+  z-index: 40;
+  text-align: left;
+  width: min(272px, calc(100vw - 56px));
+  padding: 20px;
+  color: var(--color-ink);
+  font: 700 16px/1.5 var(--font-sans);
+}
+.sound-options input {
+  width: 100%;
+  display: block;
+  height: 38px;
+  margin: 1px 0 10px;
+  accent-color: var(--color-mint);
+  cursor: pointer;
+}
+.sound-options .btn { width: 100%; min-height: 42px; font-size: 15px; }
+.sound-options .btn:disabled { cursor: not-allowed; }
+
+/* Keep a single visible switch when the sticky HUD or projector toolbar takes over. */
+#root:has(main .sound-control) > header .sound-control { display: none; }
+
+@media (max-width: 1060px) {
+  .topbar > div { gap: 12px; }
+  .topbar .hall-nav .help span, .topbar .hall-nav .nav-button span { display: none; }
+  .topbar .world-links { gap: 10px; }
+}
+@media (max-width: 800px) {
+  .sound-power { min-width: 39px; padding: 0 6px; }
+  .sound-power span { display: none; }
+  .topbar .nav-button { padding-inline: 8px; }
+  .topbar .help span { display: none; }
+  .topbar .wordmark { font-size: clamp(9px, 1.6vw, 13px); }
+}
+@media (max-width: 640px) {
+  .topbar:has(.hall-nav) { grid-template-columns: 1fr auto auto auto; gap: 6px 8px; }
+  .topbar .wordmark { font-size: clamp(9px, 2.7vw, 12px); }
+  .sound-switch button { height: 34px; }
+  .sound-switch .sound-setup { width: 32px; }
+}
+@media (max-width: 430px) {
+  .topbar > div { gap: 6px; }
+  .topbar .nav-button span { display: none; }
+  .topbar > div:not(.hall-nav) .nav-button svg { display: block; }
+}
+@media (max-width: 350px) {
+  .topbar:has(.hall-nav) { column-gap: 4px; }
+  .topbar .wordmark svg { width: 21px; }
+  .topbar .nav-button { padding-inline: 6px; }
+  .topbar .help { min-width: 26px; }
+}

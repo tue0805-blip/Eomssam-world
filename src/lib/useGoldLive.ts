@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useSound } from '../contexts/SoundContext'
 import { finishGoldQuest, getGoldDeadline, type GoldEvent } from './goldQuestApi'
 import { mergeEvents } from './goldLive'
 import { getClient } from './supabase'
@@ -78,6 +79,7 @@ export function useGoldClock(room: Room, refresh: () => void, host: boolean) {
 // The host loads a rolling feed. Students receive only live notifications for
 // their own attacks and never replay an old toast when refreshing a page.
 export function useGoldEvents(room: Room, studentId?: string) {
+  const { play } = useSound()
   const [events, setEvents] = useState<GoldEvent[]>([])
   const [alerts, setAlerts] = useState<GoldEvent[]>([])
   const [feedError, setFeedError] = useState(false)
@@ -91,6 +93,7 @@ export function useGoldEvents(room: Room, studentId?: string) {
     let loading = false
     let pending = false
     const recent = new Set<string>()
+    let lastMajor = -Infinity
     async function load() {
       if (studentId || closed || !navigator.onLine) return
       // The initial query can start before the subscription is acknowledged.
@@ -118,11 +121,23 @@ export function useGoldEvents(room: Room, studentId?: string) {
         filter: studentId ? 'target_player_id=eq.' + studentId : 'room_id=eq.' + id,
       }, ({ new: event }) => {
         if (closed || event.room_id !== id) return
+        // The catch-up feed above is intentionally silent. Only live inserts
+        // may make a sound, even when subscription and fetch results overlap.
+        const attack = event.kind === 'steal' || event.kind === 'swap'
         if (!studentId) {
           setEvents(previous => mergeEvents(previous, [event]))
+          if ((attack || event.kind === 'triple') && !recent.has(event.id)) {
+            recent.add(event.id)
+            const now = performance.now()
+            if (now - lastMajor >= 1500) {
+              lastMajor = now
+              play(attack ? 'stealAlert' : 'chestJackpot')
+            }
+          }
         } else if (event.target_player_id === studentId && !recent.has(event.id)) {
           recent.add(event.id)
           setAlerts(previous => [...previous.slice(-2), event])
+          if (attack) play('stealAlert')
         }
       })
       .subscribe(state => {
@@ -142,7 +157,7 @@ export function useGoldEvents(room: Room, studentId?: string) {
       window.removeEventListener('online', load)
       void db.removeChannel(channel)
     }
-  }, [id, studentId, status])
+  }, [id, studentId, status, play])
   const first = alerts[0]
   useEffect(() => {
     if (!first) return

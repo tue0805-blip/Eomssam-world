@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react'
 import { Timer } from 'lucide-react'
+import { useCountdownSound } from '../contexts/SoundContext'
 import { getClient } from '../lib/supabase'
 
 export default function Countdown({ startedAt, seconds }: { startedAt: string | null; seconds: number }) {
   const [left, setLeft] = useState<number | null>(null)
+  useCountdownSound(left)
   useEffect(() => {
     if (!startedAt) return
     let cancelled = false

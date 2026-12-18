@@ -4,10 +4,13 @@ import { Link, NavLink, useLocation, useNavigate, useSearchParams } from 'react-
 import { login, signOut, useProfile, useUser } from '../lib/auth'
 import { errorText } from '../lib/supabase'
 import Dialog from './Dialog'
+import SoundToggleButton from './pixel/SoundToggleButton'
+import { useSound } from '../contexts/SoundContext'
 import { PixelAvatar } from './pixel/PixelAvatars'
 import { PixelCap, PixelCrown, PixelFlask } from './pixel/PixelIcons'
 
 function TeacherLogin({ close }: { close: () => void }) {
+  const { play } = useSound()
   const navigate = useNavigate()
   const from = useLocation().state?.from
   const [error, setError] = useState('')
@@ -30,7 +33,7 @@ function TeacherLogin({ close }: { close: () => void }) {
 
   return (
     <Dialog title="교사 로그인" close={close}>
-      <form onSubmit={submit} className="grid gap-5">
+      <form onSubmit={submit} onSubmitCapture={() => play('menuConfirm')} className="grid gap-5">
         <p className="pixel-caption">Eomssam-world · LAB MASTER</p>
         <label>이메일<input className="field mt-2" type="email" name="email" placeholder="teacher@school.kr" autoComplete="username" required /></label>
         <label>비밀번호<input className="field mt-2" type="password" name="password" placeholder="비밀번호를 입력하세요" autoComplete="current-password" required /></label>
@@ -42,6 +45,7 @@ function TeacherLogin({ close }: { close: () => void }) {
 }
 
 export default function Header() {
+  const { play } = useSound()
   const user = useUser()
   const { profile } = useProfile()
   const explorer = !user?.is_anonymous && profile?.role === 'student' &&
@@ -85,10 +89,14 @@ export default function Header() {
           {user ? (
             <button className="btn secondary nav-button" onClick={logout} aria-label="로그아웃"><LogOut size={19}/><span>로그아웃</span></button>
           ) : (
-            <button className="btn secondary nav-button" onClick={() => toggleTeacher(true)}>
-              <PixelCap size={24} />교사 로그인
+            <button className="btn secondary nav-button" aria-label="교사 로그인" onClick={() => {
+              play('menuConfirm')
+              toggleTeacher(true)
+            }}>
+              <PixelCap size={24} /><span>교사 로그인</span>
             </button>
           )}
+          <SoundToggleButton />
         </div>
       </nav>
       {error && <p role="alert" className="error text-center">{error}</p>}

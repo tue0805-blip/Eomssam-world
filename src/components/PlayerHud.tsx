@@ -3,6 +3,7 @@ import { useProfile, useUser } from '../lib/auth'
 import type { Player, Room } from '../lib/useRoom'
 import { PixelAvatar } from './pixel/PixelAvatars'
 import { PixelCoin, PixelCrown, PixelHeart } from './pixel/PixelIcons'
+import SoundToggleButton from './pixel/SoundToggleButton'
 
 export function PlayerStats({ name, avatarId, rank, children }: { name?: string; avatarId?: Player['avatar_id']; rank?: number; children: ReactNode }) {
   return <div className="player-stats">
@@ -11,6 +12,7 @@ export function PlayerStats({ name, avatarId, rank, children }: { name?: string;
     </span>
     {children}
     <span className="flex items-center gap-1.5" aria-label="내 순위"><PixelCrown />{rank ?? '—'}위</span>
+    <SoundToggleButton />
   </div>
 }
 

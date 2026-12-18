@@ -5,6 +5,8 @@ import { Link, Navigate, useParams } from 'react-router-dom'
 import { PixelAvatar } from '../components/pixel/PixelAvatars'
 import { PixelExplorer, PixelFlask } from '../components/pixel/PixelIcons'
 import Countdown from '../components/Countdown'
+import SoundToggleButton from '../components/pixel/SoundToggleButton'
+import { useCountdownSound, useSound } from '../contexts/SoundContext'
 import GoldBoard from '../components/GoldBoard'
 import { finishGoldQuest, startGoldQuest } from '../lib/goldQuestApi'
 import { useGoldClock, useGoldEvents } from '../lib/useGoldLive'
@@ -95,7 +97,7 @@ function Round({ room, players, quiz, advance, busy }: Controls & { quiz: Quiz }
           <span>기본 {question.base_points.toLocaleString()}점</span>
           <div className="ml-auto">
             {revealed ? <span className="text-mint">정답 공개</span> :
-              <Countdown startedAt={room.question_started_at} seconds={question.time_limit_seconds} />}
+              <Countdown key={current} startedAt={room.question_started_at} seconds={question.time_limit_seconds} />}
           </div>
         </div>
         <h2 className="question-text text-[clamp(1.7rem,3.3vw,3.75rem)] leading-relaxed font-black whitespace-pre-line wrap-anywhere">
@@ -135,6 +137,7 @@ function Round({ room, players, quiz, advance, busy }: Controls & { quiz: Quiz }
 
 function GoldHost({ room, players, busy, advance, refresh }: Controls & { refresh: () => void }) {
   const { seconds, clockError } = useGoldClock(room, refresh, true)
+  useCountdownSound(seconds)
   const { events, feedError } = useGoldEvents(room)
   return <>
     {(clockError || feedError) && room.status === 'playing' && (
@@ -157,6 +160,14 @@ function HostRoom({ pin }: { pin: string }) {
   const [fullscreen, setFullscreen] = useState(false)
   const quizId = room && room.host_id === user?.id ? room.quiz_set_id : undefined
   const gold = room?.game_mode === 'gold_quest'
+  const { play } = useSound()
+  const celebrated = useRef(false)
+  useEffect(() => {
+    if (celebrated.current || room?.status !== 'finished' || !quizId || !(quiz || gold) ||
+        loading || error || !players.length) return
+    celebrated.current = true
+    play('levelUp')
+  }, [room?.status, quizId, quiz, gold, loading, error, players.length, play])
 
   useEffect(() => {
     if (document.fullscreenElement) screen.current?.scrollTo(0, 0)
@@ -233,11 +244,16 @@ function HostRoom({ pin }: { pin: string }) {
         {room?.status === 'finished' && quizId && (
           <Link className="btn" to={'/teacher/results/' + room.id}><ChartColumn size={20} /> 결과 리포트</Link>
         )}
-        {document.fullscreenEnabled && (
-          <button className="ml-auto inline-flex items-center gap-2 font-bold hover:text-brand" onClick={toggleFullscreen}>
-            {fullscreen ? <><Minimize size={20} /> 전체 화면 종료</> : <><Maximize size={20} /> 전체 화면</>}
-          </button>
-        )}
+        <div className="ml-auto flex items-center gap-2 sm:gap-4">
+          {document.fullscreenEnabled && (
+            <button className="inline-flex items-center gap-2 font-bold hover:text-brand" onClick={toggleFullscreen}
+              aria-label={fullscreen ? '전체 화면 종료' : '전체 화면'}>
+              {fullscreen ? <Minimize size={20} /> : <Maximize size={20} />}
+              <span className="hidden min-[380px]:inline">{fullscreen ? '전체 화면 종료' : '전체 화면'}</span>
+            </button>
+          )}
+          <SoundToggleButton />
+        </div>
       </div>
       {problem && <p role="alert" className="error mb-4">{problem}</p>}
       {!loading && room && quizId && (quiz || gold) && (!error || (gold && room.status === 'playing')) ? (
