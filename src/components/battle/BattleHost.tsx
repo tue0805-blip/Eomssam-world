@@ -138,12 +138,16 @@ function Arena({ room, sample, refresh, paused }: HostProps) {
     {question && seconds !== null && <section className="battle-problem panel">
       <div>
         <b>{data.submitted_count} / {active}명 응답 완료</b>
+        {room.shuffle_choices && <span className="text-base text-gold">학생별 보기 순서 다름</span>}
         <BattleTimer key={round} seconds={seconds} percent={percent} />
       </div>
       <h2>{question.prompt}</h2>
       <ol>{question.choices.map((option, index) =>
-        <li className="play-choice" key={index}><span className="choice-number">{index + 1}</span>{option}</li>)}</ol>
+        <li className="play-choice" key={index}>{!room.shuffle_choices && <span className="choice-number">{index + 1}</span>}{option}</li>)}</ol>
     </section>}
+    {data.correct_answer && <div className="border-2 border-mint bg-mint/10 px-4 py-2 text-center text-lg text-mint" role="status">
+      {phase === 'finished' ? '마지막 문제 정답' : '정답'} <strong className="ml-2 font-sans text-3xl whitespace-pre-line wrap-anywhere">{data.correct_answer}</strong>
+    </div>}
     {phase === 'round_result' && (
       sudden ? <p className="battle-note danger" role="alert">서든데스! 동시 탈락 무효 · 에너지 1칸으로 재대결</p>
         : <p className="battle-note" role="status">{eliminated.length

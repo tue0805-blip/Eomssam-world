@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { CheckCircle2, Hourglass } from 'lucide-react'
 import { readRound, useSnapshot, type PlayProps } from '../lib/play'
 import { errorText, getClient } from '../lib/supabase'
+import { buildShuffledChoices } from '../lib/choiceShuffle'
 import { TimeMeter } from './PlayerHud'
 import { useCountdownSound } from '../contexts/SoundContext'
 
@@ -19,7 +20,7 @@ function RemainingTime({ deadline, duration }: { deadline: number; duration: num
   )
 }
 
-export default function StudentQuestion(props: PlayProps & { offline: boolean }) {
+export default function StudentQuestion(props: PlayProps & { offline: boolean; userId: string }) {
   const { room, refresh, offline } = props
   const { data, error, recheck } = useSnapshot(props, readRound)
   const [sent, setSent] = useState(false)
@@ -83,11 +84,11 @@ export default function StudentQuestion(props: PlayProps & { offline: boolean })
         </h2>
         {issue && <p role="alert" className="error">{issue}</p>}
         <div className="grid gap-3.5 sm:grid-cols-2 sm:gap-5">
-          {question.options.map((option, index) => (
-            <button key={index} type="button" className="play-choice"
-              disabled={sending || offline || expired} onClick={() => answer(index)}>
-              <span className="choice-number">{index + 1}</span>
-              <span className="whitespace-pre-line wrap-anywhere">{option}</span>
+          {buildShuffledChoices(question.options, `${room.id}:${question.id}:${props.userId}`, room.shuffle_choices).map(item => (
+            <button key={item.originalIndex} type="button" className="play-choice"
+              disabled={sending || offline || expired} onClick={() => answer(item.originalIndex)}>
+              <span className="choice-number">{item.displayIndex + 1}</span>
+              <span className="whitespace-pre-line wrap-anywhere">{item.text}</span>
             </button>
           ))}
         </div>

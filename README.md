@@ -2,6 +2,26 @@
 
 교사가 방을 열고 문항을 진행하면 학생이 6자리 방 PIN으로 참여하는 실시간 퀴즈입니다. React, TypeScript, Vite, Tailwind CSS, React Router와 Supabase를 사용합니다.
 
+## 선지 섞기, 대상 선택 시간, 학번 수정 설치
+
+1. 배틀로얄의 `009_battle_arena.sql`을 적용한 뒤, Supabase **SQL Editor → New query**에 [009_shuffle_timeout_and_student_code.sql](supabase/migrations/009_shuffle_timeout_and_student_code.sql) 전체를 붙여 넣고 한 번만 실행합니다. 두 파일의 번호가 같으므로 파일명 전체를 확인하세요. 이 저장소에는 같은 번호의 마이그레이션이 여러 개 있어 `db push`로 일괄 적용하지 않습니다.
+2. [update-student-code](supabase/functions/update-student-code/index.ts)를 배포합니다. Supabase가 제공하는 `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`를 사용합니다. 서비스 키는 프런트엔드에 넣지 마세요. 함수가 `auth.getUser(token)`으로 세션을 검증하고 교사 권한을 확인하므로 이 함수의 게이트웨이에서 기존 방식의 JWT 검증을 끕니다.
+3. 두 작업에 성공하면 프런트엔드를 배포합니다. 기존 비밀번호 초기화 함수나 Vercel 환경변수는 변경할 필요가 없습니다.
+
+터미널을 이용할 때는 프로젝트 루트에서 아래 순서로 실행합니다. `PROJECT_REF`를 실제 프로젝트 ID로 바꾸고, 이미 SQL Editor에서 실행했다면 두 번째 명령은 건너뜁니다.
+
+```sh
+npx --yes supabase@2.122.1 login
+npx --yes supabase@2.122.1 db query --linked --project-ref PROJECT_REF --file supabase/migrations/009_shuffle_timeout_and_student_code.sql
+npx --yes supabase@2.122.1 functions deploy update-student-code --project-ref PROJECT_REF --use-api --no-verify-jwt
+```
+
+- 세 모드 모두 **정답 선지 랜덤 섞기**가 기본으로 켜집니다. 같은 학생이 풀이 중 새로고침해도 보기 순서는 유지됩니다. 정답을 설명할 때는 교사 화면의 정답 문구를 읽어 주세요.
+- 골드 퀘스트에서 뺏기·바꾸기를 허용하면 대상 선택 시간을 10·15·20·30초 또는 제한 없음으로 정할 수 있습니다. 기본값은 15초입니다. 상자를 여는 순간부터 서버가 시간을 계산하며, 새로고침해도 시간이 늘어나지 않습니다.
+- **학생 승인 관리 → 학번 수정**에서 새 학번을 확인해 저장하면 로그인 ID와 학급이 함께 바뀝니다. 기존 비밀번호와 기록은 유지됩니다. 기존 개인 PIN 사용자는 **기존 개인 PIN 4자리로 로그인**에서 새 학번을 입력하고 **선생님이 학번을 수정했어요**를 선택합니다.
+
+테스트용 DB에서는 [shuffle_timeout_and_student_code.sql](supabase/tests/shuffle_timeout_and_student_code.sql)로 정답 공개 권한, 만료와 지연 응답 처리, 학번 중복 시 되돌리기를 검증할 수 있습니다.
+
 ## 배틀로얄 설치와 수업 진행
 
 Supabase **SQL Editor → New query**에서 적용하지 않은 파일만 순서대로 실행합니다. PostgreSQL 15 이상에서 동작하며 Auth, Edge Function, 환경변수 설정은 그대로 사용합니다.
@@ -148,7 +168,7 @@ Question Text,Answer 1,Answer 2,Answer 3,Answer 4,Time Limit,Correct Answer
 ## 골드 퀘스트
 
 1. 교사 대시보드에서 퀴즈를 고르고 **골드 퀘스트**를 선택합니다. 기본 5분으로, 3·5·7·10분 또는 1~60분 정수로 설정합니다. **뺏기·바꾸기 허용**은 기본으로 켜져 있습니다. 학생이 혼자거나 옵션을 끄면 대상이 필요한 보상은 나오지 않습니다.
-2. PIN이나 QR 코드로 입장한 뒤 **게임 시작**을 누릅니다. 교사 화면에서 골드 순위와 최근 이벤트 15개를 확인합니다. 학생은 개인별로 섞인 문제를 풉니다. 한 바퀴를 다 풀면 다시 섞습니다. 게임 전체 제한 시간만 적용하며, 문항별 배점·속도 보너스는 클래식 전용입니다.
+2. PIN이나 QR 코드로 입장한 뒤 **게임 시작**을 누릅니다. 교사 화면에서 골드 순위와 최근 이벤트 15개를 확인합니다. 학생은 개인별로 섞인 문제를 풉니다. 한 바퀴를 다 풀면 다시 섞습니다. 게임 전체 제한 시간과 뺏기·바꾸기 대상 선택 시간이 적용됩니다. 문항별 배점·속도 보너스는 클래식 전용입니다.
 3. 정답이면 상자 3개 중 하나를 고릅니다. 고정 골드(50·100·150·200G), 보유 골드 3배, 최대 150G 뺏기, 보유 골드 전부 바꾸기가 있습니다. 보유 한도는 999,999,999G입니다. 상자 내용은 정답 처리 시 서버에서 정하고, 선택이 확정될 때 공개합니다. 오답이면 1.2초 뒤 다음 문제가 나타납니다.
 4. 같은 로그인 세션에서 새로고침하면 `get_next_gold_question`이 진행 중인 문제 또는 완료하지 않은 상자 선택(`pending`)·대상 선택(`awaiting_target`)을 복구합니다. 요청이 지연되거나 응답이 끊기면 서버 상태를 먼저 다시 확인합니다.
 5. 서버가 정한 `ends_at`을 기준으로 시간이 끝나면 교사나 접속 중인 학생 화면이 종료를 요청합니다. 조기 종료는 방을 연 교사만 할 수 있습니다. 모두 접속을 끊었고 예약 작업이 없으면 재접속 시 종료합니다. 서버는 방 상태와 관계없이 마감 이후 제출·보상 요청을 거절합니다.

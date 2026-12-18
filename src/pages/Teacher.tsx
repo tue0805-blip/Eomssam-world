@@ -35,6 +35,8 @@ function GameSetup({ quizId, creation }: { quizId: string; creation: ReturnType<
   const [duration, setDuration] = useState<Duration>(5)
   const [custom, setCustom] = useState('')
   const [allowStealSwap, setAllowStealSwap] = useState(true)
+  const [shuffle, setShuffle] = useState(true)
+  const [targetTimeout, setTargetTimeout] = useState(15)
   const [energy, setEnergy] = useState(5)
   const [automatic, setAutomatic] = useState(true)
   const minutes = duration === 'custom' ? Number(custom) : duration
@@ -45,7 +47,7 @@ function GameSetup({ quizId, creation }: { quizId: string; creation: ReturnType<
     <form className="grid min-w-0 gap-5" onSubmit={e => {
       e.preventDefault()
       if (valid) void creation.createRoom(quizId, mode === 'battle_royale' ? { energy, automatic }
-        : gold ? { durationSec: minutes * 60, allowStealSwap } : undefined)
+        : gold ? { durationSec: minutes * 60, allowStealSwap, targetTimeout } : undefined, shuffle)
     }}>
       <fieldset disabled={creation.creating} className="min-w-0">
         <legend className="mb-2 text-[17px] font-bold">게임 모드</legend>
@@ -73,6 +75,18 @@ function GameSetup({ quizId, creation }: { quizId: string; creation: ReturnType<
           })}
         </div>
       </fieldset>
+      <button type="button" role="switch" aria-checked={shuffle} disabled={creation.creating}
+        onClick={() => setShuffle(v => !v)}
+        className="flex min-h-14 items-center justify-between gap-2 border-2 bg-well px-3 py-2 text-left">
+        <span>정답 선지 랜덤 섞기
+          <span className="mt-1 block font-sans text-sm text-muted">
+            {shuffle ? '학생마다 보기 순서와 색상을 섞습니다.' : '모두 같은 순서로 보기를 봅니다.'}
+          </span>
+        </span>
+        <span className={'border-2 px-2 py-1 font-pixel ' + (shuffle ? 'border-mint bg-mint/10 text-mint' : 'text-muted')}>
+          {shuffle ? 'ON' : 'OFF'}
+        </span>
+      </button>
       {mode === 'battle_royale' && (
         <fieldset disabled={creation.creating} className="grid min-w-0 gap-3">
           <legend className="mb-3 text-sm font-bold text-lilac">정확도와 속도로 맞붙는 동시 1대1 탈락 대결 · 권장 7분</legend>
@@ -126,6 +140,25 @@ function GameSetup({ quizId, creation }: { quizId: string; creation: ReturnType<
               <span className="size-5 border-2 border-night bg-ink" />
             </span>
           </button>
+        </fieldset>
+      )}
+      {gold && allowStealSwap && (
+        <fieldset disabled={creation.creating} className="min-w-0">
+          <legend className="mb-2 font-bold text-gold">뺏기·바꾸기 선택 제한시간</legend>
+          <div className="grid grid-cols-3 gap-2 sm:grid-cols-5">
+            {[10, 15, 20, 30, 0].map(value => (
+              <label key={value} className={'grid min-h-14 cursor-pointer place-content-center border-2 px-1 text-center text-sm focus-within:ring-2 focus-within:ring-brand ' +
+                (value === targetTimeout ? 'border-gold bg-gold/15 text-gold' : 'border-line bg-well')}>
+                <input className="sr-only" type="radio" name="target-timeout" value={value}
+                  checked={targetTimeout === value} onChange={() => setTargetTimeout(value)} />
+                {value === 0 ? '제한 없음' : value + '초'}
+                {value === 15 && <span className="text-xs">추천</span>}
+              </label>
+            ))}
+          </div>
+          <p className="mt-2 font-sans text-sm text-muted">
+            {targetTimeout ? '상자를 연 뒤 시간 안에 대상을 고르지 않으면 다음 문제로 넘어갑니다.' : '게임이 끝나기 전까지 선택할 수 있습니다.'}
+          </p>
         </fieldset>
       )}
       {creation.error && <p role="alert" className="error">{creation.error}</p>}

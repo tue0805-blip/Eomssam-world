@@ -50,12 +50,16 @@ export async function signOut() {
   if (error) throw error
 }
 
-export async function login(role: 'teacher' | 'student', id: string, password: string, legacy = false) {
-  const credentials = role === 'teacher'
-    ? { email: id.trim(), password }
-    : legacy
-      ? { email: id.trim().toLowerCase() + '@student.local', password: /^\d{4}$/.test(password) ? 'QuizPop-' + password : password }
-      : { email: studentEmail(id.trim()), password }
+export async function login(
+  role: 'teacher' | 'student', id: string, password: string, mode: 'password' | 'legacy' | 'corrected_pin' = 'password',
+) {
+  // A code correction moves a legacy account to the current email domain
+  // without changing its PIN. Submit once to the explicitly selected domain.
+  const credentials = { email: id.trim(), password }
+  if (role === 'student') {
+    credentials.email = mode === 'legacy' ? id.trim().toLowerCase() + '@student.local' : studentEmail(id.trim())
+    if (mode !== 'password' && /^\d{4}$/.test(password)) credentials.password = 'QuizPop-' + password
+  }
   const { data, error } = await getClient().auth.signInWithPassword(credentials)
   if (error) throw error
   if (await getRole(data.user.id) !== role) {

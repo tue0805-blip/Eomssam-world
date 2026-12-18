@@ -127,6 +127,7 @@ export function StudentRegistration({ close }: { close: () => void }) {
 
 export function StudentLogin() {
   const [legacy, setLegacy] = useState(false)
+  const [correctedPin, setCorrectedPin] = useState(false)
   const [code, setCode] = useState('')
   const [password, setPassword] = useState('')
   const [busy, setBusy] = useState(false)
@@ -137,7 +138,7 @@ export function StudentLogin() {
     setBusy(true)
     setError('')
     try {
-      await login('student', code, password, legacy)
+      await login('student', code, password, !legacy ? 'password' : correctedPin ? 'corrected_pin' : 'legacy')
     } catch (err) {
       setError(errorText(err))
     } finally {
@@ -148,11 +149,16 @@ export function StudentLogin() {
   return (
     <form onSubmit={submit}>
       {legacy ? <>
-        <label>기존 학번
-          <input className="field" name="code" value={code} onChange={e => setCode(e.target.value)}
+        <label>학번
+          <input className="field" name="code" value={code} onChange={e => { setCode(e.target.value); setCorrectedPin(false) }}
             autoComplete="username" required pattern="[A-Za-z0-9]{1,16}" maxLength={16} placeholder="학교에서 받은 학번" />
         </label>
         <PasswordField name="password" label="개인 PIN 또는 비밀번호" value={password} setValue={setPassword} legacy />
+        {studentInfo(code) && <label className="flex items-center gap-2 text-sm">
+          <input type="checkbox" className="size-5 accent-mint" checked={correctedPin}
+            onChange={e => setCorrectedPin(e.target.checked)} />
+          선생님이 학번을 수정했어요
+        </label>}
         <p className="text-sm text-muted">비번을 초기화했다면 이곳에 임시 비밀번호나 새 비밀번호를 입력하세요.</p>
       </> : <>
         <StudentNumber code={code} change={setCode} />
@@ -161,7 +167,7 @@ export function StudentLogin() {
       {error && <Notice message={error} />}
       <button className="pixel-btn join-btn" disabled={busy}><PixelExplorer size={28} />{busy ? '확인 중…' : '로그인'} <ArrowRight /></button>
       <button type="button" className="text-sm text-muted underline underline-offset-4 hover:text-brand" disabled={busy}
-        onClick={() => { setLegacy(!legacy); setCode(''); setPassword(''); setError('') }}>
+        onClick={() => { setLegacy(!legacy); setCorrectedPin(false); setCode(''); setPassword(''); setError('') }}>
         {legacy ? '학번 7자리와 비밀번호로 로그인' : '기존 개인 PIN 4자리로 로그인'}
       </button>
     </form>
@@ -192,6 +198,7 @@ export function StudentPass({ profile, loading, refresh, error }: {
         </p>
         <p>가입 정보를 확인하고 선생님께 문의해 주세요.</p>
       </> : <p>선생님이 승인하면 자동으로 방 입장 화면이 열립니다.</p>}
+      <p className="text-sm text-muted">학번을 잘못 입력했다면 선생님께 학번 수정을 요청해 주세요.</p>
       {(error || logoutError) && <Notice message={logoutError || error!} />}
       <div className="grid gap-3 sm:grid-cols-2">
         <button className="btn" disabled={loading} onClick={refresh}><RefreshCw size={18} />{loading ? '확인 중…' : '상태 새로고침'}</button>

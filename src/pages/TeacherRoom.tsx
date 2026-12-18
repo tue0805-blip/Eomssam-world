@@ -54,12 +54,15 @@ function Round({ room, players, quiz, advance, busy }: Controls & { quiz: Quiz }
         <h2 className="question-text text-[clamp(1.7rem,3.3vw,3.75rem)] leading-relaxed font-black whitespace-pre-line wrap-anywhere">
           {question.prompt}
         </h2>
+        {revealed ? <p className="border-2 border-mint bg-mint/10 p-4 text-xl font-bold text-mint" role="status">
+          정답 <strong className="ml-2 font-sans text-3xl whitespace-pre-line wrap-anywhere">{question.options[question.correct_index]}</strong>
+        </p> : room.shuffle_choices && <p className="font-bold text-gold">보기 순서가 다릅니다. 학생 화면의 내용을 보고 선택하세요.</p>}
         <ol className="grid gap-3 sm:grid-cols-2">
           {question.options.map((option, index) => {
             const correct = revealed && index === question.correct_index
             return (
               <li key={index} className={'play-choice ' + (correct ? 'correct' : '')}>
-                <span className="choice-number">{index + 1}</span>
+                {!room.shuffle_choices && <span className="choice-number">{index + 1}</span>}
                 <span className="whitespace-pre-line wrap-anywhere">{option}</span>
                 {correct && <span className="ml-auto inline-flex shrink-0 items-center gap-1 text-base font-black text-mint"><Check strokeWidth={3} /> 정답</span>}
               </li>

@@ -68,3 +68,46 @@ export async function completeForcedPasswordChange(newPassword: string) {
   }
   await confirmPasswordChange()
 }
+export type StudentCodeChange = {
+  student_id: string
+  old_student_code: string
+  student_code: string
+  class_name: string
+  display_name: string | null
+}
+
+const codeMessages: Record<string, string> = {
+  unauthorized: resetMessages.unauthorized,
+  teacher_required: '교사만 학생 학번을 수정할 수 있어요.',
+  invalid_student: '학생 정보가 변경됐거나 수정할 수 없는 계정입니다. 명단을 새로고침해 주세요.',
+  invalid_student_code: '학번 7자리와 학년(1~6), 반(01~99)을 확인해 주세요.',
+  same_student_code: '현재 학번과 다른 학번을 입력해 주세요.',
+  duplicate_student_code: '이미 등록된 학번입니다.',
+  code_change_in_progress: '이미 학번 수정 요청이 처리 중입니다. 명단을 새로고침해 주세요.',
+  code_change_unavailable: '학번 수정을 시작할 수 없어요. 학번 수정 SQL 설치를 확인해 주세요.',
+  code_change_unconfirmed: '수정 결과를 확인하지 못했어요. 명단을 새로고침해 학번을 확인해 주세요.',
+  missing_config: '학번 수정 함수의 서버 설정을 확인해 주세요.',
+  profile_unavailable: resetMessages.profile_unavailable,
+}
+
+export async function updateStudentCode(studentId: string, newStudentCode: string): Promise<StudentCodeChange> {
+  const { data, error } = await getClient().functions.invoke('update-student-code', {
+    body: { student_id: studentId, new_student_code: newStudentCode },
+    timeout: 30000,
+  })
+  if (error instanceof FunctionsHttpError) {
+    const response = error.context as Response
+    const payload = await response.json().catch(() => null)
+    const code = payload?.error
+    if (typeof code === 'string' && Object.hasOwn(codeMessages, code)) throw new Error(codeMessages[code])
+    if (response.status === 401) throw new Error(codeMessages.unauthorized)
+    if (response.status === 403) throw new Error(codeMessages.teacher_required)
+    if (response.status === 409) throw new Error(codeMessages.duplicate_student_code)
+    if (response.status === 404) throw new Error('학번 수정 함수 배포를 확인해 주세요.')
+  }
+  if (error || data?.student_id !== studentId || data.student_code !== newStudentCode ||
+    typeof data.old_student_code !== 'string' || typeof data.class_name !== 'string') {
+    throw new Error(codeMessages.code_change_unconfirmed)
+  }
+  return data
+}

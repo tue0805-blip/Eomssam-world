@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useSound } from '../../contexts/SoundContext'
+import { buildShuffledChoices } from '../../lib/choiceShuffle'
 import { displayMs, maskNameWithO, matchVerdict, personalDuel } from '../../lib/battle'
 import {
   getMyBattleState, submitBattleAnswer, type BattleChoiceIndex, type BattlePlayer, type BattleQuestion,
@@ -57,8 +58,8 @@ function BattleWaiting({ data, pin }: { data: BattleState; pin: string }) {
   </section>
 }
 
-function AnswerPanel({ roomId, question, match, blocked, timedOut, refresh }: {
-  roomId: string; question: BattleQuestion; match: MyBattleMatch; blocked: boolean; timedOut: boolean; refresh: () => void
+function AnswerPanel({ room, userId, question, match, blocked, timedOut, refresh }: {
+  room: Room; userId: string; question: BattleQuestion; match: MyBattleMatch; blocked: boolean; timedOut: boolean; refresh: () => void
 }) {
   const [receipt, setReceipt] = useState<{ ms: number; complete: boolean }>()
   const [selected, setSelected] = useState<number>()
@@ -74,7 +75,7 @@ function AnswerPanel({ roomId, question, match, blocked, timedOut, refresh }: {
     setSelected(index)
     setError('')
     try {
-      const result = await submitBattleAnswer(roomId, match.id, index as BattleChoiceIndex)
+      const result = await submitBattleAnswer(room.id, match.id, index as BattleChoiceIndex)
       setReceipt({ ms: result.elapsed_ms, complete: result.match_complete })
     } catch (err) {
       setError(errorText(err))
@@ -91,9 +92,9 @@ function AnswerPanel({ roomId, question, match, blocked, timedOut, refresh }: {
       <h1 className="question-text">{question.prompt}</h1>
     </div>
     <div className="arena-answers">
-      {question.choices.map((choice, i) => <button type="button" key={i} className="play-choice"
-        onClick={() => void answer(i)} disabled={locked} data-selected={selected === i}>
-        <span className="choice-number">{i + 1}</span><span>{choice}</span>
+      {buildShuffledChoices(question.choices, `${room.id}:${question.id}:${userId}`, room.shuffle_choices).map(item => <button type="button" key={item.originalIndex} className="play-choice"
+        onClick={() => void answer(item.originalIndex)} disabled={locked} data-selected={selected === item.originalIndex}>
+        <span className="choice-number">{item.displayIndex + 1}</span><span>{item.text}</span>
       </button>)}
     </div>
     <div role="status" className="battle-answer-state">
@@ -143,8 +144,8 @@ function BattleFinish({ data, duel }: { data: BattleState; duel: SpectatorMatch 
   </>
 }
 
-function Participant({ sample, pin, blocked, refresh }: {
-  sample: Sample<BattleState>; pin: string; blocked: boolean; refresh: () => void
+function Participant({ sample, room, userId, blocked, refresh }: {
+  sample: Sample<BattleState>; room: Room; userId: string; blocked: boolean; refresh: () => void
 }) {
   const { data } = sample
   const { me, match, battle_phase: phase, battle_round: round, is_spectator, spectator_matches } = data
@@ -170,14 +171,14 @@ function Participant({ sample, pin, blocked, refresh }: {
   if (phase === 'finished') return <BattleFinish data={data} duel={duel} />
   return <>
     <BattleHud data={data} seconds={seconds} percent={percent} />
-    {phase === 'lobby' && <BattleWaiting data={data} pin={pin} />}
+    {phase === 'lobby' && <BattleWaiting data={data} pin={room.pin} />}
     {phase === 'matchup' && duel && <>
       <h1 className="match-title">ROUND {round} {duel.is_bye ? '부전승!' : '상대 확정!'}</h1>
       <MatchupCard duel={duel} phase={phase} max={data.starting_energy} personal large />
       <p className="text-center font-bold text-muted">곧 문제가 시작됩니다.</p>
     </>}
     {data.battle_phase === 'question' && match && !is_spectator && <AnswerPanel key={match.id}
-      roomId={data.room_id} question={data.question} match={match} refresh={refresh} blocked={blocked} timedOut={seconds === 0} />}
+      room={room} userId={userId} question={data.question} match={match} refresh={refresh} blocked={blocked} timedOut={seconds === 0} />}
     {phase === 'round_result' && duel && <section className="battle-feedback" key={step} data-hit={verdict === 'loss'}>
       <Outcome duel={duel} correct={match?.is_correct} />
       <MatchupCard duel={duel} phase={phase} max={data.starting_energy} personal large />
@@ -191,14 +192,14 @@ function Participant({ sample, pin, blocked, refresh }: {
   </>
 }
 
-export default function BattlePlay({ room }: { room: Room }) {
+export default function BattlePlay({ room, userId }: { room: Room; userId: string }) {
   const live = useBattleLive(room.id, getMyBattleState)
   if (live.removed) return <main className="panel m-auto p-6">
     <p className="mb-4" role="alert">현재 이 방에 참여할 수 없습니다.</p><Link className="btn" to="/">홈으로</Link>
   </main>
   return <main className="battle-play" data-phase={live.sample?.data.battle_phase}>
     <BattleConnection {...live} />
-    {live.sample ? <Participant pin={room.pin} sample={live.sample} refresh={live.refresh} blocked={live.offline || !!live.error} />
+    {live.sample ? <Participant room={room} userId={userId} sample={live.sample} refresh={live.refresh} blocked={live.offline || !!live.error} />
       : !live.error && !live.offline && <p role="status">상대를 확인하고 있어요…</p>}
   </main>
 }

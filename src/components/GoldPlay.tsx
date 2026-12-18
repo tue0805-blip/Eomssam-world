@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { ArrowRight, ArrowRightLeft, CheckCircle2, CircleAlert, HandCoins, X } from 'lucide-react'
 import { Link } from 'react-router-dom'
-import { formatGoldTime, type GoldEvent, type OpenChests } from '../lib/goldQuestApi'
+import { formatGoldTime, type GoldEvent, type TargetOffer } from '../lib/goldQuestApi'
+import { buildShuffledChoices } from '../lib/choiceShuffle'
 import { attackText } from '../lib/goldLive'
 import { useGoldClock, useGoldEvents } from '../lib/useGoldLive'
 import { useGoldTurn } from '../lib/useGoldTurn'
@@ -55,45 +56,63 @@ function Balance({ amount }: { amount: number }) {
   )
 }
 
-function TargetPicker({ offer, players, disabled, choose, alerts, seconds }: {
-  offer: OpenChests; players: Player[]; disabled: boolean; choose: (id: string, nickname: string) => void
-  alerts: GoldEvent[]; seconds: number | null
+function TargetPicker({ offer, players, disabled, choose, alerts, seconds, duration }: {
+  offer: TargetOffer; players: Player[]; disabled: boolean; choose: (id: string, nickname: string) => void
+  alerts: GoldEvent[]; seconds: number | null; duration: number
 }) {
   const dialog = useRef<HTMLDialogElement>(null)
   const reward = offer.chests[offer.selected_index]
-  const steal = reward.kind === 'steal'
+  const steal = reward.kind !== 'swap'
   const Icon = steal ? HandCoins : ArrowRightLeft
+  const [now, setNow] = useState(() => performance.now())
+  const left = offer.deadline === null ? null : Math.max(0, (offer.deadline - now) / 1000)
+  const remaining = left === null ? null : Math.ceil(left)
+  // The main game clock already plays a tick when both clocks coincide.
+  useCountdownSound(remaining === seconds ? null : remaining)
+  useEffect(() => {
+    if (offer.deadline === null) return
+    const tick = window.setInterval(() => setNow(performance.now()), 100)
+    return () => window.clearInterval(tick)
+  }, [offer.deadline])
   // Give students a moment to see all three contents, then bring up the list.
   // Dismissing the list never discards the server's outstanding offer.
   useEffect(() => {
     const el = dialog.current!
-    const timer = window.setTimeout(() => { if (!el.open) el.showModal() }, 1100)
+    const timer = window.setTimeout(() => { if (!el.open) el.showModal() }, offer.deadline === null ? 1100 : 250)
     return () => {
       window.clearTimeout(timer)
       el.close()
     }
-  }, [])
+  }, [offer.offer_id])
   return (
     <>
       <button className="btn justify-self-center" onClick={() => dialog.current?.showModal()}>
-        대상 선택 <ArrowRight size={20} />
+        대상 선택 {remaining !== null && remaining + '초'} <ArrowRight size={20} />
       </button>
       <dialog ref={dialog} aria-labelledby="target-title" className="panel modal gold-picker">
         <div className="relative flex items-center gap-2 border-b-2 bg-gold/15 px-4 py-3">
           <Icon className="shrink-0" size={23} />
           <h2 id="target-title" className="text-lg font-black sm:text-2xl">{rewardName(reward)} 대상</h2>
-          <span className="ml-auto text-base font-extrabold tabular-nums">{formatGoldTime(seconds)}</span>
+          <span className="ml-auto text-sm font-extrabold tabular-nums">게임 {formatGoldTime(seconds)}</span>
           <button className="shrink-0 p-1" aria-label="닫기" onClick={() => dialog.current?.close()}><X size={21} /></button>
         </div>
         <div>
+          {left !== null && remaining !== null && <div className="target-clock" data-danger={remaining <= 5}>
+            <strong role="timer">대상 선택 {remaining}초</strong>
+            <div role="progressbar" aria-label="대상 선택 남은 시간" aria-valuemin={0} aria-valuemax={duration}
+              aria-valuenow={Math.min(remaining, duration)}>
+              <i style={{ width: Math.min(100, left * 100 / Math.max(1, duration)) + '%' }} />
+            </div>
+          </div>}
           <Alerts alerts={alerts} />
           <p className="p-4 pb-2 text-left font-semibold">
-            {steal ? '한 명을 골라 최대 ' + gold(reward.amount) + '를 가져오세요.' : '한 명을 골라 서로의 골드를 모두 바꿔요.'}
+            {reward.kind === 'steal' ? '한 명을 골라 최대 ' + gold(reward.amount) + '를 가져오세요.'
+              : steal ? '골드를 가져올 상대를 고르세요.' : '한 명을 골라 서로의 골드를 모두 바꿔요.'}
           </p>
         </div>
         <div className="grid gap-2 overflow-y-auto overscroll-contain p-4 pt-2">
           {players.map(player => (
-            <button key={player.player_id} disabled={disabled} onClick={() => choose(player.player_id, player.nickname)}
+            <button key={player.player_id} disabled={disabled || remaining === 0} onClick={() => choose(player.player_id, player.nickname)}
               className="flex min-h-14 items-center justify-between gap-2 border-2 font-sans px-3 py-2 text-left text-lg font-bold enabled:hover:bg-well">
               <PixelAvatar avatarId={player.avatar_id} size={28} />
               <span className="min-w-0 grow wrap-anywhere">{player.nickname}</span>
@@ -123,6 +142,7 @@ function GoldTurn({ room, userId, players, offline, refresh, alerts, seconds }: 
     const last = previous.current
     previous.current = step
     opening.current = false
+    if (step?.state === 'timed_out' && last !== step) play('chestTrap')
     if (last?.state === 'question' && (step?.state === 'choose_chest' || step?.state === 'wrong')) {
       const correct = step.state === 'choose_chest'
       streak.current = correct ? streak.current + 1 : 0
@@ -139,6 +159,11 @@ function GoldTurn({ room, userId, players, offline, refresh, alerts, seconds }: 
     <section className="panel grid justify-items-center gap-4 p-8 text-center font-bold" role="status">
       {error || (state === 'finished' ? '최종 순위를 확인하고 있어요…' : '진행 상황을 확인하고 있어요…')}
       {error && <button className="btn secondary" onClick={next} disabled={disabled}>다시 확인</button>}
+    </section>
+  )
+  if (step.state === 'timed_out') return (
+    <section className="panel battle-log p-6 text-center text-xl font-bold text-alert" role="status">
+      시간 초과! 뺏기/바꾸기 기회를 놓쳤습니다!
     </section>
   )
   if (step.state === 'wrong') return (
@@ -158,11 +183,11 @@ function GoldTurn({ room, userId, players, offline, refresh, alerts, seconds }: 
         {step.prompt}
       </h1>
       <div className="grid gap-3.5 sm:grid-cols-2 sm:gap-5">
-        {step.options.map((option, index) => (
-          <button key={index} type="button" className="play-choice"
-            disabled={disabled} onClick={() => answer(index)}>
-            <span className="choice-number">{index + 1}</span>
-            <span className="whitespace-pre-line wrap-anywhere">{option}</span>
+        {buildShuffledChoices(step.options, `${room.id}:${step.question_id}:${userId}:${step.answered_count}`, room.shuffle_choices).map(item => (
+          <button key={item.originalIndex} type="button" className="play-choice"
+            disabled={disabled} onClick={() => answer(item.originalIndex)}>
+            <span className="choice-number">{item.displayIndex + 1}</span>
+            <span className="whitespace-pre-line wrap-anywhere">{item.text}</span>
           </button>
         ))}
       </div>
@@ -189,7 +214,7 @@ function GoldTurn({ room, userId, players, offline, refresh, alerts, seconds }: 
       {step.state === 'choose_chest' && <p className="font-semibold text-muted" role="status">
         {busy ? '상자를 열고 있어요…' : '세 상자 중 하나만 열 수 있어요.'}
       </p>}
-      {step.state === 'pick_target' && <TargetPicker offer={step} disabled={disabled} choose={target}
+      {step.state === 'pick_target' && <TargetPicker key={step.offer_id} offer={step} disabled={disabled} choose={target} duration={room.steal_swap_timeout_sec}
         players={players.filter(p => p.player_id !== userId)} alerts={alerts} seconds={seconds} />}
       {step.state === 'resolved' && <>
         <p role="status" className="text-xl font-bold wrap-anywhere">

@@ -1,11 +1,11 @@
 import { getClient } from './supabase'
 
-export type Reward = { kind: 'gold' | 'triple' | 'steal' | 'swap'; amount: number }
+export type Reward = { kind: 'gold' | 'triple' | 'steal' | 'steal_10' | 'steal_25' | 'swap'; amount: number }
 export type GoldEvent = {
   id: string
   room_id: string
   created_at: string
-  kind: Reward['kind']
+  kind: 'gold' | 'triple' | 'steal' | 'swap'
   actor_player_id: string
   actor_nickname: string
   target_player_id: string | null
@@ -19,11 +19,24 @@ export type OpenChests = {
   chests: [Reward, Reward, Reward]
 }
 
-export type GoldStep =
-  | { state: 'question'; attempt_id: string; prompt: string; options: string[] }
+type TargetTiming = { server_time: string; target_expires_at: string | null }
+type ServerStep =
+  | { state: 'question'; attempt_id: string; question_id: string; answered_count: number; prompt: string; options: string[] }
   | { state: 'choose_chest'; offer_id: string; status: 'pending' }
-  | ({ state: 'pick_target'; status: 'awaiting_target' } & OpenChests)
+  | ({ state: 'pick_target'; status: 'awaiting_target' } & OpenChests & TargetTiming)
   | { state: 'finished' }
+
+export type TargetOffer = Extract<ServerStep, { state: 'pick_target' }> & { deadline: number | null }
+export type GoldStep = Exclude<ServerStep, { state: 'pick_target' }> | TargetOffer
+
+// Compare server timestamps, then anchor the interval to the device's monotonic clock.
+function targetDeadline(offer: TargetTiming, before: number) {
+  if (offer.target_expires_at === null) return null
+  const midpoint = (before + performance.now()) / 2
+  const end = midpoint + (Date.parse(offer.target_expires_at) - Date.parse(offer.server_time))
+  if (!Number.isFinite(end)) throw new Error('invalid_clock')
+  return end
+}
 
 // Never retry mutations here. If a response is lost, recover the active attempt
 // or offer by asking the server for the player's current step.
@@ -33,9 +46,10 @@ async function rpc<T>(name: string, args: Record<string, unknown>): Promise<T> {
   return data
 }
 
-export function createGoldRoom(quizSetId: string, durationSec: number, allowStealSwap: boolean) {
+export function createGoldRoom(quizSetId: string, durationSec: number, allowStealSwap: boolean, shuffle = true, timeout = 15) {
   return rpc<string>('create_gold_room', {
     p_quiz_set_id: quizSetId, p_duration_sec: durationSec, p_allow_steal_swap: allowStealSwap,
+    p_shuffle_choices: shuffle, p_steal_swap_timeout_sec: timeout,
   })
 }
 
@@ -47,8 +61,10 @@ export function finishGoldQuest(roomId: string, early = false) {
   return rpc<void>('finish_gold_quest', { p_room_id: roomId, p_early: early })
 }
 
-export function getNextGoldQuestion(roomId: string) {
-  return rpc<GoldStep>('get_next_gold_question', { p_room_id: roomId })
+export async function getNextGoldQuestion(roomId: string): Promise<GoldStep> {
+  const before = performance.now()
+  const step = await rpc<ServerStep>('get_next_gold_question', { p_room_id: roomId })
+  return step.state === 'pick_target' ? { ...step, deadline: targetDeadline(step, before) } : step
 }
 
 export function submitGoldAnswer(roomId: string, attemptId: string, index: number) {
@@ -57,14 +73,20 @@ export function submitGoldAnswer(roomId: string, attemptId: string, index: numbe
   )
 }
 
-export function openGoldChest(roomId: string, offerId: string, index: number) {
-  return rpc<OpenChests & { status: 'awaiting_target' | 'resolved'; gold_delta: number }>(
+export async function openGoldChest(roomId: string, offerId: string, index: number) {
+  const before = performance.now()
+  const result = await rpc<OpenChests & TargetTiming & { status: 'awaiting_target' | 'resolved'; gold_delta: number }>(
     'open_gold_chest', { p_room_id: roomId, p_offer_id: offerId, p_chest_index: index },
   )
+  return { ...result, deadline: targetDeadline(result, before) }
+}
+
+export function expireChestTarget(offerId: string) {
+  return rpc<{ expired: boolean }>('expire_chest_target', { p_offer_id: offerId })
 }
 
 export function resolveChestTarget(roomId: string, offerId: string, targetId: string) {
-  return rpc<{ gold_delta: number }>('resolve_chest_target', {
+  return rpc<{ gold_delta: number; timed_out?: false } | { timed_out: true; message: string }>('resolve_chest_target', {
     p_room_id: roomId, p_offer_id: offerId, p_target_player_id: targetId,
   })
 }

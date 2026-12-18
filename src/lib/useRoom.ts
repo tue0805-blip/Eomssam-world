@@ -10,6 +10,8 @@ export type Room = {
   quiz_set_id: string
   host_id: string
   game_mode: 'classic' | 'gold_quest' | 'battle_royale'
+  shuffle_choices: boolean
+  steal_swap_timeout_sec: number
   duration_sec: number
   allow_steal_swap: boolean
   ends_at: string | null
@@ -99,7 +101,7 @@ export function useRoom(pin: string) {
       try {
         lastRead = performance.now()
         const result = await db.from('game_rooms')
-          .select('id,pin,quiz_set_id,host_id,status,current_question_index,question_started_at,submitted_count,game_mode,duration_sec,allow_steal_swap,ends_at')
+          .select('id,pin,quiz_set_id,host_id,status,current_question_index,question_started_at,submitted_count,game_mode,shuffle_choices,steal_swap_timeout_sec,duration_sec,allow_steal_swap,ends_at')
           .eq('pin', pin).abortSignal(AbortSignal.timeout(10000)).maybeSingle<Room>()
         if (cancelled) return
         if (result.error) throw result.error

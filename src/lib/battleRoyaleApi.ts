@@ -30,7 +30,7 @@ export interface MyBattlePlayer extends BattlePlayer {
 export interface BattleQuestion {
   id: string
   prompt: string
-  choices: [string, string, string?, string?]
+  choices: [string, string] | [string, string, string] | [string, string, string, string]
   time_limit_sec: number
 }
 
@@ -143,6 +143,7 @@ export interface BattleArena extends BattleProgress {
   round_started_at: string | null
   round_ends_at: string | null
   question: BattleQuestion | null
+  correct_answer: string | null
   matches: SpectatorMatch[]
   roster: (BattlePlayer & { player_id: string })[]
 }
@@ -165,9 +166,9 @@ async function rpc<T>(name: string, args: Record<string, unknown>): Promise<T> {
   return data
 }
 
-export function createBattleRoyaleRoom(quizSetId: string, startingEnergy = 5) {
+export function createBattleRoyaleRoom(quizSetId: string, startingEnergy = 5, shuffle = true) {
   return rpc<string>('create_battle_royale_room', {
-    p_quiz_set_id: quizSetId, p_starting_energy: startingEnergy,
+    p_quiz_set_id: quizSetId, p_starting_energy: startingEnergy, p_shuffle_choices: shuffle,
   })
 }
 

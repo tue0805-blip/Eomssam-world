@@ -3,7 +3,7 @@ import { PixelChestClosed, PixelChestOpen } from './pixel/PixelIcons'
 
 export function rewardName(reward: Reward) {
   if (reward.kind === 'gold') return '+' + reward.amount + 'G'
-  return { triple: '골드 3배', swap: '바꾸기', steal: '뺏기' }[reward.kind]
+  return { triple: '골드 3배', swap: '바꾸기', steal: '뺏기', steal_10: '10% 뺏기', steal_25: '25% 뺏기' }[reward.kind]
 }
 
 export function Chests({ opened, disabled, select }: {

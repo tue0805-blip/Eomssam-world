@@ -22,7 +22,14 @@
 .battle-log svg { color: #ffc1d1; }
 .gold-picker { width: min(92vw, 480px); max-height: 85dvh; padding: 6px; }
 .gold-picker[open] { display: grid; grid-template-rows: auto auto minmax(0,1fr); overflow: hidden; }
+.target-clock { display: flex; align-items: center; gap: 12px; padding: 12px 14px 0; color: var(--color-mint); }
+.target-clock > div { flex: 1; border: 2px solid currentColor; background: var(--color-night); padding: 2px; }
+.target-clock i { display: block; height: 12px; background: repeating-linear-gradient(90deg, currentColor 0 12px, transparent 12px 15px); }
+.target-clock[data-danger=true] { color: var(--color-alert); }
+.target-clock[data-danger=true] i { color: var(--color-crimson); }
 @media (prefers-reduced-motion: no-preference) {
+  .target-clock[data-danger=true] > div { animation: target-alert .65s steps(2) infinite alternate; }
+  @keyframes target-alert { to { box-shadow: 0 0 12px var(--color-crimson); background: #72162e; } }
   .gold-pop { animation: gold-rise 1.45s ease-out both; }
   .treasure-card:enabled svg { animation: shake-chest 2.2s steps(2) infinite; }
   .treasure-card:nth-child(2) svg { animation-delay: .25s; }

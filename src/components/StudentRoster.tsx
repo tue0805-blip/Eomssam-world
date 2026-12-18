@@ -1,4 +1,4 @@
-import { useState, type FormEvent, type ReactNode } from 'react'
+import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { Check, RefreshCw } from 'lucide-react'
 import { cleanName, validName, type ApprovalStatus, type Profile } from '../lib/student'
@@ -6,6 +6,7 @@ import { errorText, getClient } from '../lib/supabase'
 import { useProfiles } from '../lib/useProfiles'
 import Dialog from './Dialog'
 import PasswordResetDialog from './PasswordResetDialog'
+import StudentCodeDialog from './StudentCodeDialog'
 import HallSettingsPanel from './HallSettingsPanel'
 import { PixelCrown, PixelExplorer, PixelFlask } from './pixel/PixelIcons'
 import './StudentRoster.css'
@@ -74,6 +75,13 @@ function Roster({ rows = [], refresh, loading, error }: ReturnType<typeof usePro
   const [selected, setSelected] = useState<string[]>([])
   const [edit, setEdit] = useState<Edit>()
   const [resetTarget, setResetTarget] = useState<Profile>()
+  const [codeTarget, setCodeTarget] = useState<Profile>()
+  const [toast, setToast] = useState('')
+  useEffect(() => {
+    if (!toast) return
+    const timer = window.setTimeout(() => setToast(''), 4000)
+    return () => window.clearTimeout(timer)
+  }, [toast])
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState('')
   const [actionError, setActionError] = useState('')
@@ -203,6 +211,7 @@ function Roster({ rows = [], refresh, loading, error }: ReturnType<typeof usePro
                     onClick={() => { setActionError(''); setEdit({ student: row, action: 'reject' }) }}>거절</button>}
                   {!pending && <button disabled={busy} className="text-gold" onClick={() => review(row, 'pending')}>대기 복원</button>}
                   <button disabled={busy} onClick={() => { setActionError(''); setEdit({ student: row, action: 'rename' }) }}>이름 수정</button>
+                  <button disabled={busy} className="text-lilac" onClick={() => setCodeTarget(row)}>학번 수정</button>
                   <button disabled={busy} className="text-brand" onClick={() => setResetTarget(row)}
                     title={row.password_reset_at ? '최근 초기화 · ' + dateFormat.format(new Date(row.password_reset_at)) : undefined}>
                     비번 초기화
@@ -213,6 +222,16 @@ function Roster({ rows = [], refresh, loading, error }: ReturnType<typeof usePro
           ))}</tbody>
         </table>
       )}
+      {toast && <p role="status" className="panel fixed inset-x-4 bottom-6 z-50 mx-auto max-w-lg p-4 text-center font-bold text-mint">{toast}</p>}
+      {codeTarget && <StudentCodeDialog student={codeTarget} current={rows.find(r => r.id === codeTarget.id)}
+        close={() => setCodeTarget(undefined)} saved={result => {
+          setCodeTarget(undefined)
+          clearSelection()
+          if (className && className !== result.class_name) setClassName('')
+          if (query && !result.student_code.includes(search)) setQuery('')
+          setToast('학번 수정 완료 · ' + result.old_student_code + ' → ' + result.student_code + ' (' + result.class_name + ')')
+          refresh()
+        }} />}
       {resetTarget && <PasswordResetDialog student={resetTarget} close={() => setResetTarget(undefined)} refresh={refresh} />}
       {edit && <ReviewDialog edit={edit} busy={busy} review={review} error={actionError}
         close={() => { setActionError(''); setEdit(undefined) }} />}

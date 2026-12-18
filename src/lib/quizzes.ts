@@ -30,11 +30,11 @@ export function useQuizzes() {
   return { quizzes, error, loading, refresh }
 }
 
-type GoldSettings = { durationSec: number; allowStealSwap: boolean }
+type GoldSettings = { durationSec: number; allowStealSwap: boolean; targetTimeout: number }
 type BattleSettings = { energy: number; automatic: boolean }
 
-async function createClassicRoom(quizId: string) {
-  const { data, error } = await getClient().rpc('create_game_room', { p_quiz_set_id: quizId })
+async function createClassicRoom(quizId: string, shuffle: boolean) {
+  const { data, error } = await getClient().rpc('create_game_room', { p_quiz_set_id: quizId, p_shuffle_choices: shuffle })
     .abortSignal(AbortSignal.timeout(10000))
   if (error) throw error
   return data
@@ -44,14 +44,14 @@ export function useCreateRoom() {
   const navigate = useNavigate()
   const [creating, setCreating] = useState(false)
   const [error, setError] = useState('')
-  async function createRoom(quizId: string, settings?: GoldSettings | BattleSettings) {
+  async function createRoom(quizId: string, settings?: GoldSettings | BattleSettings, shuffle = true) {
     if (!quizId || creating) return
     setCreating(true)
     setError('')
     try {
-      const pin = !settings ? await createClassicRoom(quizId)
-        : 'energy' in settings ? await createBattleRoyaleRoom(quizId, settings.energy)
-        : await createGoldRoom(quizId, settings.durationSec, settings.allowStealSwap)
+      const pin = !settings ? await createClassicRoom(quizId, shuffle)
+        : 'energy' in settings ? await createBattleRoyaleRoom(quizId, settings.energy, shuffle)
+        : await createGoldRoom(quizId, settings.durationSec, settings.allowStealSwap, shuffle, settings.targetTimeout)
       if (!/^\d{6}$/.test(pin)) throw new Error('pin_unavailable')
       if (settings && 'energy' in settings) saveAutoAdvance(pin, settings.automatic)
       await navigate('/teacher/room/' + pin)

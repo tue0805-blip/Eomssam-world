@@ -166,7 +166,7 @@ function PlayerRoom({ pin, userId }: { pin: string; userId: string }) {
   </main>
   if (!room && !loading && !error) return <Navigate replace to={'/?pin=' + pin} />
   if (room?.host_id === userId) return <Navigate replace to={'/teacher/room/' + pin} />
-  if (room?.game_mode === 'battle_royale') return <BattlePlay key={room.id} room={room} />
+  if (room?.game_mode === 'battle_royale') return <BattlePlay key={room.id} room={room} userId={userId} />
 
   return (
     <main className={'mx-auto grid w-full grid-cols-1 items-start gap-5 px-4 pt-3 pb-10 sm:px-6 sm:pt-7 ' +
@@ -185,7 +185,7 @@ function PlayerRoom({ pin, userId }: { pin: string; userId: string }) {
         : screen === 'waiting' ? <Waiting room={room} players={players} userId={userId} />
         : room.game_mode === 'gold_quest' ?
           <GoldPlay room={room} players={players} userId={userId} offline={offline} refresh={refresh} />
-        : screen === 'question' ? <StudentQuestion key={roundKey} room={room} refresh={refresh} offline={offline} />
+        : screen === 'question' ? <StudentQuestion key={roundKey} room={room} userId={userId} refresh={refresh} offline={offline} />
         : <Results key={roundKey} userId={userId} room={room} refresh={refresh} players={players} />}
     </main>
   )
