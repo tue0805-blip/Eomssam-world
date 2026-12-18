@@ -14,6 +14,8 @@ const modes = [
 ] as const
 const durationOptions = [3, 5, 7, 10, 'custom'] as const
 type Mode = typeof modes[number]['id']
+// Only link rooms with a playable controller and report in this client.
+const supportedModes = modes.map(mode => mode.id)
 type Duration = typeof durationOptions[number]
 type OpenRoom = { pin: string; quiz_set_id: string; status: keyof typeof stages; game_mode: Mode }
 type PastRoom = { id: string; pin: string; created_at: string; quiz_sets: { title: string }; game_mode: Mode }
@@ -114,7 +116,7 @@ function RoomHistory({ userId }: { userId: string }) {
     setError('')
     const start = page * pageSize
     getClient().from('game_rooms').select('id,pin,game_mode,created_at,quiz_sets(title)')
-      .eq('host_id', userId).eq('status', 'finished')
+      .eq('host_id', userId).eq('status', 'finished').in('game_mode', supportedModes)
       .order('created_at', { ascending: false }).order('id').range(start, start + pageSize)
       .overrideTypes<PastRoom[], { merge: false }>()
       .then(({ data, error }) => {
@@ -167,7 +169,7 @@ export default function Teacher() {
     if (!userId) return
     let cancelled = false
     getClient().from('game_rooms').select('pin,quiz_set_id,status,game_mode').eq('host_id', userId)
-      .in('status', Object.keys(stages)).order('created_at', { ascending: false })
+      .in('status', Object.keys(stages)).in('game_mode', supportedModes).order('created_at', { ascending: false })
       .then(({ data, error }) => {
         if (cancelled) return
         if (error) setRoomError(errorText(error))

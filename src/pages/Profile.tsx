@@ -163,7 +163,7 @@ function LogEntry({ entry }: { entry: QuestRecord }) {
     <li>
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
         <span className={'quest-mode ' + (gold ? 'text-gold bg-gold/10' : 'text-brand bg-plasma/10')}>
-          {gold ? '골드 퀘스트' : '클래식'}
+          {gold ? '골드 퀘스트' : entry.game_mode === 'battle_royale' ? '배틀로얄' : '클래식'}
         </span>
         <time dateTime={date} className="text-sm text-muted">{when.format(new Date(date))}</time>
         <strong className="ml-auto text-mint">{entry.xp_awarded === null
@@ -172,7 +172,9 @@ function LogEntry({ entry }: { entry: QuestRecord }) {
       <h3 className="my-1.5 text-lg leading-snug font-bold wrap-anywhere">{entry.quiz_title}</h3>
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-sm font-semibold text-muted">
         <span className="flex items-center gap-1.5">
-          <span className="quest-place" data-place={entry.final_rank}>{entry.final_rank}위</span> / {entry.total_players}명
+          {entry.final_rank === null ? '시작 전 종료' : (
+            <><span className="quest-place" data-place={entry.final_rank}>{entry.final_rank}위</span> / {entry.total_players}명</>
+          )}
         </span>
         <span className={gold ? 'text-gold' : 'text-ink'}>{number.format(entry.score)}{gold ? 'G' : '점'}</span>
         <span>정답률 {percent(entry.correct_count, entry.correct_count + entry.wrong_count)}</span>

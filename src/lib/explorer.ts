@@ -4,11 +4,11 @@ import { getClient } from './supabase'
 export type QuestRecord = {
   room_id: string
   quiz_title: string
-  game_mode: 'classic' | 'gold_quest'
+  game_mode: 'classic' | 'gold_quest' | 'battle_royale'
   finished_at: string | null
   joined_at: string
   score: number
-  final_rank: number
+  final_rank: number | null
   total_players: number
   correct_count: number
   wrong_count: number
