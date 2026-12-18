@@ -238,6 +238,7 @@
 }
 @media (min-width: 640px) {
   button.play-choice { padding: 18px 24px; min-height: clamp(94px, 15svh, 150px); }
+  .play-choice:nth-child(3):last-child { grid-column: 1 / -1; }
 }
 @media (max-width: 639px) {
   .question-panel { row-gap: 16px; }

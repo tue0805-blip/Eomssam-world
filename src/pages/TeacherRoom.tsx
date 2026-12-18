@@ -107,7 +107,7 @@ function Round({ room, players, quiz, advance, busy }: Controls & { quiz: Quiz }
             return (
               <li key={index} className={'play-choice ' + (correct ? 'correct' : '')}>
                 <span className="choice-number">{index + 1}</span>
-                <span className="wrap-anywhere">{option}</span>
+                <span className="whitespace-pre-line wrap-anywhere">{option}</span>
                 {correct && <span className="ml-auto inline-flex shrink-0 items-center gap-1 text-base font-black text-mint"><Check strokeWidth={3} /> 정답</span>}
               </li>
             )

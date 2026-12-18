@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { useBlocker } from 'react-router-dom'
 import { ArrowDown, ArrowUp, Check, Plus, Save, Trash2 } from 'lucide-react'
 import { errorText, getClient } from '../lib/supabase'
-import { validateQuestion, type QuizQuestion } from '../lib/quizCsv'
+import { validateQuestion, type QuizQuestion } from '../lib/quizCsvParser'
 import CsvImport from './CsvImport'
 
 export type QuizDraft = { id: string | null; title: string; questions: QuizQuestion[] }
@@ -44,6 +44,7 @@ function QuestionFields({ question: q, change }: {
           const correct = q.correct_index === i
           return (
             <div key={i} className={'flex min-w-0 items-center gap-2 border-2 p-2 focus-within:border-brand ' +
+              (q.options.length === 3 ? 'sm:last:col-span-2 ' : '') +
               (correct ? 'bg-mint/10 border-mint' : 'border-line')}>
               <button type="button" aria-pressed={correct} aria-label={i + 1 + '번을 정답으로 선택'}
                 onClick={() => change({ correct_index: i })}
@@ -51,7 +52,8 @@ function QuestionFields({ question: q, change }: {
                   (correct ? 'bg-mint text-night border-mint' : 'hover:bg-plasma/15')}>
                 {correct ? <Check /> : i + 1}
               </button>
-              <input className="h-10 w-full min-w-0 px-1 font-semibold outline-none!" aria-label={'보기 ' + (i + 1)}
+              <textarea rows={Math.min(4, text.split('\n').length)} aria-label={'보기 ' + (i + 1)}
+                className="min-h-10 w-full min-w-0 resize-y px-1 py-1.5 font-semibold outline-none!"
                 placeholder={'보기 ' + (i + 1)} value={text}
                 onChange={e => change({ options: q.options.map((o, j) => j === i ? e.target.value : o) })} />
             </div>
@@ -177,7 +179,7 @@ export default function QuizEditor({ initial, onClose }: { initial: QuizDraft; o
                 <Plus size={18}/> 문항 추가
               </button>
             </div>
-            <select className="field lg:hidden" aria-label="편집할 문항" value={active} onChange={e => setActive(Number(e.target.value))}>
+            <select className="field lg:hidden!" aria-label="편집할 문항" value={active} onChange={e => setActive(Number(e.target.value))}>
               {questions.map((item, i) => <option key={i} value={i}>{i + 1}. {item.prompt || '새 문제'}</option>)}
             </select>
             <ol className="hidden max-h-96 overflow-auto lg:grid gap-2 min-w-0">
