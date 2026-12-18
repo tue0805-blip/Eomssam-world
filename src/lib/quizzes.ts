@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { createGoldRoom } from './goldQuestApi'
+import { createBattleRoyaleRoom } from './battleRoyaleApi'
+import { saveAutoAdvance } from './battle'
 import { errorText, getClient } from './supabase'
 
 export type QuizSummary = { id: string; title: string; questions: { count: number }[] }
@@ -29,6 +31,7 @@ export function useQuizzes() {
 }
 
 type GoldSettings = { durationSec: number; allowStealSwap: boolean }
+type BattleSettings = { energy: number; automatic: boolean }
 
 async function createClassicRoom(quizId: string) {
   const { data, error } = await getClient().rpc('create_game_room', { p_quiz_set_id: quizId })
@@ -41,15 +44,16 @@ export function useCreateRoom() {
   const navigate = useNavigate()
   const [creating, setCreating] = useState(false)
   const [error, setError] = useState('')
-  async function createRoom(quizId: string, gold?: GoldSettings) {
+  async function createRoom(quizId: string, settings?: GoldSettings | BattleSettings) {
     if (!quizId || creating) return
     setCreating(true)
     setError('')
     try {
-      const pin = gold
-        ? await createGoldRoom(quizId, gold.durationSec, gold.allowStealSwap)
-        : await createClassicRoom(quizId)
+      const pin = !settings ? await createClassicRoom(quizId)
+        : 'energy' in settings ? await createBattleRoyaleRoom(quizId, settings.energy)
+        : await createGoldRoom(quizId, settings.durationSec, settings.allowStealSwap)
       if (!/^\d{6}$/.test(pin)) throw new Error('pin_unavailable')
+      if (settings && 'energy' in settings) saveAutoAdvance(pin, settings.automatic)
       await navigate('/teacher/room/' + pin)
     } catch (err) {
       setError(errorText(err))

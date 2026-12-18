@@ -13,6 +13,7 @@ import { readSummary, stage, useSnapshot, type PlayProps, type Summary } from '.
 import { useRoom, type Player, type Room } from '../lib/useRoom'
 
 const GoldPlay = lazy(() => import('../components/GoldPlay'))
+const BattlePlay = lazy(() => import('../components/battle/BattlePlay'))
 
 function Waiting({ room, players, userId }: { room: Room; players: Player[]; userId: string }) {
   const me = players.find(p => p.player_id === userId)
@@ -165,6 +166,7 @@ function PlayerRoom({ pin, userId }: { pin: string; userId: string }) {
   </main>
   if (!room && !loading && !error) return <Navigate replace to={'/?pin=' + pin} />
   if (room?.host_id === userId) return <Navigate replace to={'/teacher/room/' + pin} />
+  if (room?.game_mode === 'battle_royale') return <BattlePlay key={room.id} room={room} />
 
   return (
     <main className={'mx-auto grid w-full grid-cols-1 items-start gap-5 px-4 pt-3 pb-10 sm:px-6 sm:pt-7 ' +

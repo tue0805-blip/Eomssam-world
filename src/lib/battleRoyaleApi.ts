@@ -61,6 +61,7 @@ export interface MyBattleMatch extends MatchResult {
   opponent: BattlePlayer | null
   submitted: boolean
   opponent_submitted: boolean
+  opponent_elapsed_ms: number | null
   elapsed_ms: number | null
   is_correct: boolean | null
 }
@@ -70,6 +71,8 @@ export interface SpectatorMatch extends MatchResult {
   player2: BattlePlayer | null
   p1_submitted: boolean
   p2_submitted: boolean
+  p1_elapsed_ms: number | null
+  p2_elapsed_ms: number | null
 }
 
 export interface BattleEvent {
@@ -103,6 +106,7 @@ interface BattleSnapshot extends BattleProgress {
   room_id: string
   server_time: string
   survivor_count: number
+  total_players: number
   me: MyBattlePlayer
   match: MyBattleMatch | null
   is_spectator: boolean
@@ -130,6 +134,17 @@ export interface BattleSubmission {
   elapsed_ms: number
   match_complete: boolean
   all_submitted: boolean
+}
+
+export interface BattleArena extends BattleProgress {
+  room_id: string
+  server_time: string
+  battle_phase: BattlePhase
+  round_started_at: string | null
+  round_ends_at: string | null
+  question: BattleQuestion | null
+  matches: SpectatorMatch[]
+  roster: (BattlePlayer & { player_id: string })[]
 }
 
 export interface BattleRoundResult {
@@ -170,6 +185,10 @@ export function beginBattleQuestion(roomId: string) {
 
 export function getMyBattleState(roomId: string) {
   return rpc<BattleState>('get_my_battle_state', { p_room_id: roomId })
+}
+
+export function getBattleArena(roomId: string) {
+  return rpc<BattleArena>('get_battle_arena', { p_room_id: roomId })
 }
 
 export function submitBattleAnswer(roomId: string, matchId: string, selectedIndex: BattleChoiceIndex) {

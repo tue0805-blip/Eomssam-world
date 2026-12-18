@@ -9,7 +9,7 @@ export type Room = {
   pin: string
   quiz_set_id: string
   host_id: string
-  game_mode: 'classic' | 'gold_quest'
+  game_mode: 'classic' | 'gold_quest' | 'battle_royale'
   duration_sec: number
   allow_steal_swap: boolean
   ends_at: string | null
@@ -110,6 +110,15 @@ export function useRoom(pin: string) {
           setError('')
           return
         }
+        // Battle has its own atomic snapshots, including the masked student
+        // roster. Its live controller takes over once the PIN is resolved.
+        if (next.game_mode === 'battle_royale') {
+          current = next
+          setRoom(next)
+          setError('')
+          failed = false
+          return
+        }
         const sameStep = current && next.status === current.status &&
           next.current_question_index === current.current_question_index &&
           next.question_started_at === current.question_started_at
@@ -167,10 +176,10 @@ export function useRoom(pin: string) {
     // A suspended mobile tab can miss events without closing its socket.
     function resume() {
       setOffline(!navigator.onLine)
-      if (navigator.onLine && !document.hidden) void reload()
+      if (current?.game_mode !== 'battle_royale' && navigator.onLine && !document.hidden) void reload()
     }
     const fallback = window.setInterval(() => {
-      if (!navigator.onLine || document.hidden || running) return
+      if (current?.game_mode === 'battle_royale' || !navigator.onLine || document.hidden || running) return
       if (failed || (current?.status !== 'finished' && (!connected || performance.now() - lastRead > 20000))) {
         void reload(true)
       }

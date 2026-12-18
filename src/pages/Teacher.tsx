@@ -11,6 +11,7 @@ const stages = { waiting: '대기 중', playing: '진행 중', revealed: '정답
 const modes = [
   { id: 'classic', title: '클래식 퀴즈', subtitle: '교사 진행', icon: PixelAtom },
   { id: 'gold_quest', title: '골드 퀘스트', subtitle: '제한 시간 보물상자', icon: PixelChestClosed },
+  { id: 'battle_royale', title: '배틀로얄', subtitle: '1:1 에너지 서바이벌', icon: PixelBolt },
 ] as const
 const durationOptions = [3, 5, 7, 10, 'custom'] as const
 type Mode = typeof modes[number]['id']
@@ -23,6 +24,7 @@ const pageSize = 5
 const roomDate = new Intl.DateTimeFormat('ko-KR', { dateStyle: 'medium', timeStyle: 'short' })
 
 function ModeBadge({ mode }: { mode: Mode }) {
+  if (mode === 'battle_royale') return <span className="w-fit shrink-0 bg-magic/20 px-2 py-1 text-xs font-extrabold text-lilac">배틀로얄</span>
   return mode === 'gold_quest'
     ? <span className="w-fit shrink-0 bg-gold/15 px-2 py-1 text-xs font-extrabold text-gold">골드 퀘스트</span>
     : <span className="w-fit shrink-0 bg-plasma/15 px-2 py-1 text-xs font-extrabold text-brand">클래식</span>
@@ -33,6 +35,8 @@ function GameSetup({ quizId, creation }: { quizId: string; creation: ReturnType<
   const [duration, setDuration] = useState<Duration>(5)
   const [custom, setCustom] = useState('')
   const [allowStealSwap, setAllowStealSwap] = useState(true)
+  const [energy, setEnergy] = useState(5)
+  const [automatic, setAutomatic] = useState(true)
   const minutes = duration === 'custom' ? Number(custom) : duration
   const gold = mode === 'gold_quest'
   const valid = !gold || (Number.isInteger(minutes) && minutes >= 1 && minutes <= 60)
@@ -40,17 +44,19 @@ function GameSetup({ quizId, creation }: { quizId: string; creation: ReturnType<
   return (
     <form className="grid min-w-0 gap-5" onSubmit={e => {
       e.preventDefault()
-      if (valid) void creation.createRoom(quizId, gold ? { durationSec: minutes * 60, allowStealSwap } : undefined)
+      if (valid) void creation.createRoom(quizId, mode === 'battle_royale' ? { energy, automatic }
+        : gold ? { durationSec: minutes * 60, allowStealSwap } : undefined)
     }}>
       <fieldset disabled={creation.creating} className="min-w-0">
         <legend className="mb-2 text-[17px] font-bold">게임 모드</legend>
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
           {modes.map(({ id, icon: Icon, title, subtitle }) => {
             const selected = mode === id
             const isGold = id === 'gold_quest'
             return (
               <label key={id} className={'grid cursor-pointer content-start gap-1 border-2 p-2.5 focus-within:ring-3 focus-within:ring-brand/50 sm:p-4 ' +
-                (selected ? (isGold ? 'border-gold bg-gold/15' : 'border-brand bg-plasma/15')
+                (id === 'battle_royale' ? 'col-span-2 sm:col-span-1 ' : '') +
+                (selected ? (isGold ? 'border-gold bg-gold/15' : id === 'battle_royale' ? 'border-lilac bg-magic/20' : 'border-brand bg-plasma/15')
                   : 'border-line bg-well hover:border-brand')}>
                 <input type="radio" name="game_mode" value={id} checked={selected} onChange={() => setMode(id)} className="sr-only" />
                 <span className="mb-1 flex items-center justify-between">
@@ -67,6 +73,30 @@ function GameSetup({ quizId, creation }: { quizId: string; creation: ReturnType<
           })}
         </div>
       </fieldset>
+      {mode === 'battle_royale' && (
+        <fieldset disabled={creation.creating} className="grid min-w-0 gap-3">
+          <legend className="mb-3 text-sm font-bold text-lilac">정확도와 속도로 맞붙는 동시 1대1 탈락 대결 · 권장 7분</legend>
+          <strong className="font-pixel">초기 에너지 (HP)</strong>
+          <div className="grid grid-cols-3 gap-2">
+            {([3, 5, 7] as const).map(hp => (
+              <label key={hp} className={'cursor-pointer border-2 px-1 py-2 text-center focus-within:ring-2 focus-within:ring-brand ' +
+                (energy === hp ? 'border-gold bg-gold/10 text-gold' : 'border-line bg-well')}>
+                <input className="sr-only" type="radio" name="energy" value={hp} checked={energy === hp} onChange={() => setEnergy(hp)} />
+                <span className="block text-lg">{hp}칸</span>
+                <span className="mx-auto my-1.5 flex max-w-20 gap-0.5" aria-hidden="true">
+                  {Array.from({ length: hp }, (_, i) => <i className="h-2 flex-1 bg-current" key={i} />)}
+                </span>
+                <span className="text-xs">{hp === 3 ? '스피드전' : hp === 5 ? '표준 · 추천' : '장기전'}</span>
+              </label>
+            ))}
+          </div>
+          <button type="button" role="switch" aria-checked={automatic} onClick={() => setAutomatic(v => !v)}
+            className="flex min-h-12 items-center justify-between gap-2 border-2 bg-well px-3">
+            라운드 자동 진행 <span className={automatic ? 'text-mint' : 'text-muted'}>{automatic ? 'ON' : 'OFF'}</span>
+          </button>
+          <p className="text-sm text-muted">{automatic ? '대진 3초 → 문제 → 전원 응답 또는 시간 종료 후 정산 → 결과 4초' : '선생님이 단계마다 직접 진행합니다.'}</p>
+        </fieldset>
+      )}
       {gold && (
         <fieldset disabled={creation.creating} className="grid min-w-0 gap-3">
           <legend className="mb-2 flex items-center gap-1.5 font-bold"><Timer size={18} />제한 시간</legend>

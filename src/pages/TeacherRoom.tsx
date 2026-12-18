@@ -1,9 +1,7 @@
-import { useEffect, useRef, useState } from 'react'
-import { ArrowLeft, ArrowRight, ChartColumn, Check, Eye, Maximize, Minimize, Play, Trophy, X } from 'lucide-react'
-import { QRCodeSVG } from 'qrcode.react'
+import { lazy, useEffect, useRef, useState } from 'react'
+import { ArrowLeft, ArrowRight, ChartColumn, Check, Eye, Maximize, Minimize, Trophy } from 'lucide-react'
+import RoomLobby from '../components/RoomLobby'
 import { Link, Navigate, useParams } from 'react-router-dom'
-import { PixelAvatar } from '../components/pixel/PixelAvatars'
-import { PixelExplorer, PixelFlask } from '../components/pixel/PixelIcons'
 import Countdown from '../components/Countdown'
 import SoundToggleButton from '../components/pixel/SoundToggleButton'
 import { useCountdownSound, useSound } from '../contexts/SoundContext'
@@ -14,6 +12,8 @@ import Leaderboard, { FinalResults } from '../components/Leaderboard'
 import { useUser } from '../lib/auth'
 import { errorText, getClient } from '../lib/supabase'
 import { useRoom, type Player, type Room } from '../lib/useRoom'
+
+const BattleHost = lazy(() => import('../components/battle/BattleHost'))
 
 type Question = {
   position: number
@@ -30,55 +30,6 @@ type Controls = {
   players: Player[]
   busy: boolean
   advance: (action: Action) => void
-}
-
-function Lobby({ room, players, busy, advance, kick }: Controls & { kick: (player: Player) => void }) {
-  return (
-    <div className="lobby grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
-      <section className="panel grid min-w-0 justify-items-center content-center gap-3 p-5 text-center sm:p-7">
-        <h2 className="flex items-center gap-2 text-2xl font-black"><PixelFlask size={32} />방 PIN</h2>
-        {room.game_mode === 'gold_quest' &&
-          <p className="bg-gold/15 px-3 py-2 font-extrabold">
-            골드 퀘스트 · {room.duration_sec / 60}분 · 뺏기와 바꾸기 {room.allow_steal_swap ? '허용' : '꺼짐'}
-          </p>}
-        <p className="host-pin select-all">{room.pin}</p>
-        <QRCodeSVG
-          value={window.location.origin + '/play/' + room.pin}
-          title="학생 입장 QR 코드" role="img" size={256} marginSize={4}
-          className="join-qr h-auto w-[min(64vw,34svh,290px)]"
-        />
-        <p className="text-base font-bold text-muted sm:text-lg">QR 코드를 스캔하거나 방 PIN을 입력하세요.</p>
-      </section>
-      <section className="panel flex min-w-0 flex-col gap-6 p-5 sm:p-8">
-        <h2 className="flex items-center gap-3 text-2xl font-black sm:text-3xl">
-          <PixelExplorer size={34} /> 입장한 학생
-          <span className="ml-auto text-brand tabular-nums" aria-live="polite">{players.length}명</span>
-        </h2>
-        {players.length === 0 ? (
-          <p className="my-auto border-2 border-dashed border-line px-4 py-12 text-center text-xl font-bold">
-            학생들의 입장을 기다리고 있어요.
-          </p>
-        ) : (
-          <ul className="flex max-h-[42svh] flex-wrap content-start gap-3 overflow-y-auto p-1">
-            {players.map(player => (
-              <li key={player.player_id} className="flex max-w-full items-center gap-2 border-2 bg-well pl-4 text-xl font-bold">
-                <PixelAvatar avatarId={player.avatar_id} size={36} />
-                <span className="min-w-0 wrap-anywhere">{player.nickname}</span>
-                <button type="button" className="p-3 hover:bg-crimson/15 hover:text-alert" disabled={busy}
-                  aria-label={player.nickname + ' 강제 퇴장'} title="강제 퇴장" onClick={() => kick(player)}>
-                  <X size={20} strokeWidth={2.5} />
-                </button>
-              </li>
-            ))}
-          </ul>
-        )}
-        <div className="mt-auto flex flex-wrap gap-3">
-          <button className="btn grow" disabled={busy} onClick={() => advance('start')}><Play size={21} /> 게임 시작</button>
-          <button className="btn secondary" disabled={busy} onClick={() => advance('finish')}>방 종료</button>
-        </div>
-      </section>
-    </div>
-  )
 }
 
 function Round({ room, players, quiz, advance, busy }: Controls & { quiz: Quiz }) {
@@ -160,14 +111,15 @@ function HostRoom({ pin }: { pin: string }) {
   const [fullscreen, setFullscreen] = useState(false)
   const quizId = room && room.host_id === user?.id ? room.quiz_set_id : undefined
   const gold = room?.game_mode === 'gold_quest'
+  const battle = room?.game_mode === 'battle_royale'
   const { play } = useSound()
   const celebrated = useRef(false)
   useEffect(() => {
-    if (celebrated.current || room?.status !== 'finished' || !quizId || !(quiz || gold) ||
+    if (battle || celebrated.current || room?.status !== 'finished' || !quizId || !(quiz || gold) ||
         loading || error || !players.length) return
     celebrated.current = true
     play('levelUp')
-  }, [room?.status, quizId, quiz, gold, loading, error, players.length, play])
+  }, [room?.status, quizId, quiz, gold, battle, loading, error, players.length, play])
 
   useEffect(() => {
     if (document.fullscreenElement) screen.current?.scrollTo(0, 0)
@@ -178,14 +130,14 @@ function HostRoom({ pin }: { pin: string }) {
     if (!quizId) return
     let cancelled = false
     getClient().from('quiz_sets')
-      .select(gold ? 'title' : 'title, questions(position, prompt, options, correct_index, time_limit_seconds, base_points)')
+      .select(gold || battle ? 'title' : 'title, questions(position, prompt, options, correct_index, time_limit_seconds, base_points)')
       .eq('id', quizId).single<Quiz>().then(({ data, error }) => {
         if (cancelled) return
         if (error) setMessage('퀴즈를 불러오지 못했어요. 새로고침해 주세요.')
         else setQuiz(data)
       })
     return () => { cancelled = true }
-  }, [quizId, gold])
+  }, [quizId, gold, battle])
 
   useEffect(() => {
     const sync = () => setFullscreen(document.fullscreenElement === screen.current)
@@ -241,7 +193,7 @@ function HostRoom({ pin }: { pin: string }) {
       <div className="mb-6 flex flex-wrap items-center gap-4">
         <Link to="/teacher" className="inline-flex items-center gap-1 font-bold hover:text-brand"><ArrowLeft size={20} /> 대시보드</Link>
         <h1 className="order-last w-full text-2xl font-black wrap-anywhere sm:order-none sm:w-auto sm:flex-1 sm:text-center lg:text-3xl">{quiz?.title}</h1>
-        {room?.status === 'finished' && quizId && (
+        {!battle && room?.status === 'finished' && quizId && (
           <Link className="btn" to={'/teacher/results/' + room.id}><ChartColumn size={20} /> 결과 리포트</Link>
         )}
         <div className="ml-auto flex items-center gap-2 sm:gap-4">
@@ -256,8 +208,9 @@ function HostRoom({ pin }: { pin: string }) {
         </div>
       </div>
       {problem && <p role="alert" className="error mb-4">{problem}</p>}
-      {!loading && room && quizId && (quiz || gold) && (!error || (gold && room.status === 'playing')) ? (
-        room.status === 'waiting' ? <Lobby room={room} players={players} busy={busy} advance={run} kick={run} />
+      {battle && room && quizId ? <BattleHost key={room.id} room={room} /> :
+      !loading && room && quizId && (quiz || gold) && (!error || (gold && room.status === 'playing')) ? (
+        room.status === 'waiting' ? <RoomLobby room={room} players={players} busy={busy} advance={run} kick={run} />
         : gold ? <GoldHost room={room} players={players} busy={busy} advance={run} refresh={refresh} />
         : room.status === 'finished' ? <FinalResults players={players} />
         : quiz && <Round room={room} players={players} busy={busy} advance={run} quiz={quiz} />

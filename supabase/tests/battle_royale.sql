@@ -1,4 +1,4 @@
--- Run as postgres after 008 in a test project. All fixtures roll back.
+-- Run as postgres after 008 or 009 in a test project. All fixtures roll back.
 begin;
 set local plpgsql.check_asserts = on;
 
@@ -34,6 +34,8 @@ declare
   seen uuid[] := '{}';
   current_q uuid;
   spectator uuid;
+  spectator_rank int;
+  arena boolean := to_regprocedure('public.get_battle_arena(uuid)') is not null;
   winner uuid;
   runner_up uuid;
   old_xp int;
@@ -48,6 +50,12 @@ begin
     assert has_function_privilege('authenticated', 'public.' || rpc, 'execute'), rpc;
   end loop;
   assert not has_function_privilege('authenticated', 'quiz_private.lock_battle_room(uuid)', 'execute');
+  if arena then
+    assert not has_function_privilege('anon','public.get_battle_arena(uuid)','execute');
+    assert not has_function_privilege('authenticated','quiz_private.battle_board(uuid,int,boolean)','execute');
+    assert not has_function_privilege('authenticated','quiz_private.report_before_battle(uuid)','execute');
+    assert not has_function_privilege('authenticated','quiz_private.get_my_battle_state(uuid)','execute');
+  end if;
   assert not has_table_privilege('authenticated','public.battle_matches','insert,update,delete,truncate');
   assert not has_any_column_privilege('authenticated','public.battle_matches','update,insert');
   assert not has_any_column_privilege('anon','public.battle_matches','select');
@@ -195,8 +203,20 @@ begin
   perform public.kick_player(room,guest);
   perform public.start_battle_royale_room(room);
   perform public.begin_battle_question(room);
+  if arena then
+    state := public.get_battle_arena(room);
+    assert state @> '{"battle_phase":"question","starting_energy":1}';
+    assert jsonb_array_length(state->'matches') = 2 and jsonb_array_length(state->'roster') = 4;
+    assert state#>>'{matches,0,player1,nickname}' like '학생_';
+    assert state::text not like '%correct_index%' and state::text not like '%selected_index%';
+    perform pg_temp.battle_denied('room_not_finished','select public.get_room_report($1)',room);
+  end if;
   foreach actor in array array[guest,students[5],other_teacher] loop
     perform set_config('request.jwt.claim.sub',actor::text,true);
+    if arena then
+      perform pg_temp.battle_denied('not_host','select public.get_battle_arena($1)',room);
+      perform pg_temp.battle_denied('not_host','select public.get_room_report($1)',room);
+    end if;
     assert not exists (select id from public.battle_matches where room_id=room);
     perform pg_temp.battle_denied('not_a_player','select public.get_my_battle_state($1)',room);
     perform pg_temp.battle_denied('not_host','select public.begin_battle_question($1)',room);
@@ -255,6 +275,13 @@ begin
   state := public.get_my_battle_state(room);
   assert state @> '{"is_spectator":true,"match":null,"me":{"energy":0,"eliminated_round":2}}';
   assert jsonb_array_length(state->'spectator_matches') = 1;
+  if arena then
+    spectator_rank := (state#>>'{me,final_rank}')::int;
+    assert spectator_rank in (3,4) and state->>'total_players' = '4';
+    assert (state->'spectator_matches')::text !~ '학생|selected_index|is_correct|correct_index';
+    perform pg_temp.battle_denied('not_host','select public.get_battle_arena($1)',room);
+    perform pg_temp.battle_denied('not_host','select public.get_room_report($1)',room);
+  end if;
   assert state#>>'{spectator_matches,0,player1,nickname}' like '학O_';
   assert state#>>'{spectator_matches,0,player2,nickname}' like '학O_';
   assert not exists (select from public.room_events where room_id=room and message like '%학생%');
@@ -300,6 +327,14 @@ begin
   assert (select final_rank=2 and eliminated_round=4 and xp_awarded=165
     from public.room_players where room_id=room and player_id=runner_up);
   assert (select count(distinct final_rank) from public.room_players where room_id=room) = 4;
+  if arena then
+    assert (select final_rank = spectator_rank from public.room_players where room_id=room and player_id=spectator);
+    result := public.get_room_report(room);
+    assert result @> '{"round_count":4,"game_mode":"battle_royale"}';
+    assert jsonb_array_length(result->'players') = 4 and result#>>'{players,0,nickname}' like '학생_';
+    assert result#>'{players,0}' @> '{"final_rank":1,"eliminated_round":null,"battle_wins":2}';
+    assert result#>'{players,1}' @> '{"final_rank":2,"eliminated_round":4,"avg_response_ms":84}';
+  end if;
   assert (select final_rank is null and xp_awarded is null from public.room_players
     where room_id=room and player_id=guest);
   assert (select count(*) from public.room_events where room_id=room and kind='battle_final') = 1;
@@ -308,6 +343,7 @@ begin
   perform set_config('request.jwt.claim.sub',winner::text,true);
   state := public.get_my_battle_state(room);
   assert state @> '{"me":{"final_rank":1,"xp_awarded":195,"correct_count":3,"wrong_count":1},"match":{"is_correct":true}}';
+  if arena then assert state#>>'{match,opponent_elapsed_ms}' = '337'; end if;
   assert jsonb_array_length(state->'roster')=4 and state#>>'{roster,1,nickname}' like '학O_';
   assert (select count(*) from public.room_players where room_id=room) = 1;
   result := public.get_my_explorer_profile();

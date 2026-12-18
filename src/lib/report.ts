@@ -30,12 +30,24 @@ type GoldPlayer = {
   wrong_count: number
 }
 
-export type RoomReport = ClassicReport | (ReportDetails & {
+export type BattleReport = ReportDetails & {
+  game_mode: 'battle_royale'
+  round_count: number
+  players: (Omit<GoldPlayer, 'gold'> & {
+    final_rank: number | null
+    eliminated_round: number | null
+    battle_wins: number
+    battle_losses: number
+    avg_response_ms: number | null
+  })[]
+}
+
+export type RoomReport = BattleReport | ClassicReport | (ReportDetails & {
   game_mode: 'gold_quest'
   players: GoldPlayer[]
 })
 
-export function attempts(player: GoldPlayer) {
+export function attempts(player: Pick<GoldPlayer, 'correct_count' | 'wrong_count'>) {
   return player.correct_count + player.wrong_count
 }
 
@@ -71,8 +83,24 @@ function goldRows(players: GoldPlayer[]) {
   ]
 }
 
+export function battleExit(player: BattleReport['players'][number]) {
+  if (player.final_rank == null) return '시작 전 종료'
+  return player.eliminated_round == null ? '생존' : player.eliminated_round + '라운드'
+}
+
+function battleRows({ players }: BattleReport) {
+  return [
+    ['최종 생존 순위', '이름', '탈락 라운드', '승', '패', '정답 수', '제출 수', '정답률(%)', '평균 응답 시간(초)'],
+    ...players.map(p => [
+      p.final_rank, p.nickname, battleExit(p), p.battle_wins, p.battle_losses, p.correct_count, attempts(p),
+      accuracy(p.correct_count, attempts(p)), seconds(p.avg_response_ms),
+    ]),
+  ]
+}
+
 export function reportCsv(report: RoomReport) {
-  const rows = report.game_mode === 'gold_quest' ? goldRows(report.players) : classicRows(report)
+  const rows = report.game_mode === 'battle_royale' ? battleRows(report)
+    : report.game_mode === 'gold_quest' ? goldRows(report.players) : classicRows(report)
   return '\ufeff' + Papa.unparse(rows, {
     newline: '\r\n',
     // Nicknames and prompts can start with spreadsheet formulas, even after whitespace.

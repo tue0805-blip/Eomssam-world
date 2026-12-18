@@ -2,18 +2,22 @@
 
 교사가 방을 열고 문항을 진행하면 학생이 6자리 방 PIN으로 참여하는 실시간 퀴즈입니다. React, TypeScript, Vite, Tailwind CSS, React Router와 Supabase를 사용합니다.
 
-## 배틀로얄 서버와 API 설치
+## 배틀로얄 설치와 수업 진행
 
-명예의 전당(006)까지 설치한 프로젝트에서 Supabase **SQL Editor → New query**를 열고 [008_battle_royale.sql](supabase/migrations/008_battle_royale.sql)을 한 번 실행합니다. 기존 `mask_name_with_o(text)`가 있으면 그대로 쓰고, 없는 프로젝트에는 008에서 추가합니다. Realtime에 공개할 열을 지정하므로 PostgreSQL 15 이상을 사용합니다. Auth, Edge Function, 환경변수 변경은 없습니다.
+Supabase **SQL Editor → New query**에서 적용하지 않은 파일만 순서대로 실행합니다. PostgreSQL 15 이상에서 동작하며 Auth, Edge Function, 환경변수 설정은 그대로 사용합니다.
 
-이번 단계에서는 [TypeScript API](src/lib/battleRoyaleApi.ts)로 방을 생성하고 진행할 수 있습니다. 교사 대시보드의 게임 선택과 진행 화면은 기존 두 모드를 지원합니다.
+1. 명예의 전당(006)까지 설치했다면 [008_battle_royale.sql](supabase/migrations/008_battle_royale.sql)을 한 번 실행합니다. 기존 `mask_name_with_o(text)`가 있으면 유지합니다.
+2. 008을 적용했다면 [009_battle_arena.sql](supabase/migrations/009_battle_arena.sql)만 새 쿼리에서 실행합니다. 방장 전용 현황판, 학생 관전 정보와 결과 리포트 조회를 추가합니다. 기존 채점과 XP 정산 규칙은 유지됩니다.
+3. SQL이 성공한 뒤 프론트엔드를 배포합니다.
 
-1. 교사가 `createBattleRoyaleRoom(quizSetId, startingEnergy)`로 PIN을 발급합니다. 시작 에너지는 1~10이고 기본값은 5입니다. `fetchBattleRoom(pin)`에서 방 ID와 단계를 확인합니다. 학생은 기존 `join_room`으로 입장합니다.
-2. 교사가 `startBattleRoyaleRoom(roomId)`을 호출하면 첫 대진이 정해집니다. 이후 라운드에는 `prepareNextBattleRound(roomId)`를 사용합니다. 대진 표시 후 `beginBattleQuestion(roomId)`을 호출하는 순간부터 제한 시간이 흐릅니다.
-3. 학생은 `getMyBattleState(roomId)`에서 본인 대진, 관전 정보와 문항을 읽습니다. 부전승인 학생도 `submitBattleAnswer(roomId, match.id, selectedIndex)`로 답할 수 있습니다. 보기 번호는 0부터 시작합니다. 응답이 유실되면 현재 상태에서 제출 여부를 확인하세요.
-4. 모두 제출했거나 서버의 `round_ends_at`에서 1초가 더 지난 뒤 교사가 `resolveBattleRound(roomId)`로 정산합니다. 생존자가 한 명이면 자동 종료하고 XP를 한 번 지급합니다. 여러 명이면 다음 대진으로 진행하거나 `finishBattleRoyaleRoom(roomId)`로 마칩니다. 첫 문제 시작 전 취소에는 XP가 없습니다.
+교사 대시보드에서 퀴즈와 **배틀로얄**을 고르고 시작 에너지(3·5·7칸)와 자동 진행 여부를 정합니다. 학생이 2명 이상 입장하면 **게임 시작**을 누릅니다.
 
-대진의 참가자 ID는 방마다 생성된 `room_players.id`입니다. `player_id`는 기존 계정 ID로 유지됩니다. `battle_matches`의 선택 번호와 채점 결과는 열 권한과 Realtime 전송 대상에서 제외했습니다. 대진표는 `fetchBattleMatches(roomId, roundNumber)`로 읽습니다. 테스트 DB에서 [battle_royale.sql](supabase/tests/battle_royale.sql)을 실행하면 대진·제출·마감·서든데스·권한·XP를 검사한 뒤 롤백합니다.
+- 자동 진행은 교사 화면에서 제어합니다. 수업 중에는 해당 탭을 열어 두세요. 설정은 이 브라우저에 방 PIN별로 저장하며 다른 기기에서는 수동 진행으로 시작합니다.
+- 대진을 3초 동안 보여 준 뒤 문제를 시작합니다. 모두 제출하면 즉시 정산하고 미제출자가 있으면 서버 제한 시간과 1초의 전송 유예 시간이 지난 뒤 정산합니다. 결과를 4초 표시하고 다음 라운드를 엽니다. 자동 진행을 끄면 교사가 단계별로 진행합니다.
+- 문제 도중 **조기 종료**를 누르면 현재 문제의 응답 마감과 정산을 마치고 종료합니다. 첫 문제 시작 전 방을 닫으면 XP가 지급되지 않습니다.
+- 학생은 탈락 후에도 결승까지 관전할 수 있습니다. 상대 이름은 서버에서 가립니다. 교사 화면의 이름 마스킹은 기본 ON이고 방장용 결과표와 CSV에는 등록 이름 또는 익명 참가자의 닉네임이 표시됩니다.
+
+테스트 DB에서 [battle_royale.sql](supabase/tests/battle_royale.sql)을 실행하면 권한, 대진, 제출, 서든데스, 관전 순위, XP, 리포트를 검증하고 테스트 데이터를 롤백합니다.
 
 ## 수업 전 효과음 확인
 

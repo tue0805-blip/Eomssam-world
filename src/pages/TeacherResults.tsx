@@ -3,7 +3,7 @@ import { ArrowLeft, ChartNoAxesColumn, Download, ListChecks, Target, Users } fro
 import { PixelAvatar } from '../components/pixel/PixelAvatars'
 import { PixelCoin, PixelCrown } from '../components/pixel/PixelIcons'
 import { Link, useParams } from 'react-router-dom'
-import { accuracy, attempts, reportCsv, seconds, type ClassicReport, type RoomReport } from '../lib/report'
+import { accuracy, attempts, battleExit, reportCsv, seconds, type BattleReport, type ClassicReport, type RoomReport } from '../lib/report'
 import { errorText, getClient } from '../lib/supabase'
 
 function downloadReport(report: RoomReport) {
@@ -19,7 +19,44 @@ function percent(value: number | null) {
   return value === null ? '—' : `${value}%`
 }
 
-function PlayerTable(report: RoomReport) {
+function BattleResults({ report }: { report: BattleReport }) {
+  return <>
+    <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
+      <div className="min-w-0">
+        <p className="mb-2 font-bold text-lilac">배틀로얄 · PIN {report.pin} · {report.round_count}라운드 · {report.players.length}명</p>
+        <h1 className="font-sans text-3xl font-black wrap-anywhere sm:text-4xl">{report.title}</h1>
+      </div>
+      <button type="button" className="btn" onClick={() => downloadReport(report)}><Download size={20} /> CSV 내보내기</button>
+    </div>
+    <section className="panel min-w-0 p-2">
+      <h2 className="flex flex-wrap items-center gap-2 p-4 text-xl">
+        <PixelCrown /> 최종 생존 순위 <span className="ml-auto text-sm text-gold">교사용 · 이름 공개</span>
+      </h2>
+      <div className="max-h-[60svh] overflow-auto" tabIndex={0}>
+        <table className="w-full min-w-[690px] text-right tabular-nums" aria-label="배틀로얄 학생별 결과">
+          <thead className="sticky top-0"><tr>
+            {['순위', '이름', '탈락 라운드', '승', '패', '정답률', '평균 응답 시간'].map(h =>
+              <th className={'px-3 py-3 ' + (h === '이름' ? 'text-left' : '')} key={h}>{h}</th>)}
+          </tr></thead>
+          <tbody className="divide-y divide-line">
+            {report.players.map(p => <tr key={p.player_id} className="hover:bg-well">
+              <td className="px-3"><span className="rank-chip">{p.final_rank ?? '—'}</span></td>
+              <th scope="row" className="px-3 py-4 text-left"><PixelAvatar className="mr-2 inline-block" avatarId={p.avatar_id} />{p.nickname}</th>
+              <td className={'px-3 ' + (p.eliminated_round === null ? 'text-mint' : '')}>{battleExit(p)}</td>
+              <td className="px-3 text-brand">{p.battle_wins}</td><td className="px-3 text-alert">{p.battle_losses}</td>
+              <td className="px-3 font-bold">{percent(accuracy(p.correct_count, attempts(p)))}
+                <span className="block text-xs text-muted">{p.correct_count}/{attempts(p)}</span></td>
+              <td className="px-3">{p.avg_response_ms === null ? '—' : seconds(p.avg_response_ms) + '초'}</td>
+            </tr>)}
+          </tbody>
+        </table>
+      </div>
+      <p className="p-4 text-sm text-muted">정답률과 평균 응답 시간은 부전승을 포함해 실제 제출한 답안으로 계산해요. 승패는 승자가 정해진 대결만 집계해요.</p>
+    </section>
+  </>
+}
+
+function PlayerTable(report: Exclude<RoomReport, BattleReport>) {
   const { players } = report
   const gold = report.game_mode === 'gold_quest'
   return (
@@ -144,6 +181,7 @@ function Report({ roomId }: { roomId: string }) {
         else if (error?.message === 'not_host') setError('이 방을 개설한 교사만 결과를 볼 수 있어요.')
         else if (error?.code === '22P02') setError('방 주소를 확인해 주세요.')
         else if (error || !data) setError(errorText(error))
+        else if (data.game_mode === 'battle_royale' && data.round_count == null) setError('배틀로얄 리포트에 필요한 009 SQL을 적용해 주세요.')
         else setReport(data)
       })
     return () => controller.abort()
@@ -157,6 +195,7 @@ function Report({ roomId }: { roomId: string }) {
   )
   if (!report) return <p role="status">결과를 불러오는 중…</p>
 
+  if (report.game_mode === 'battle_royale') return <BattleResults report={report} />
   const gold = report.game_mode === 'gold_quest'
   const totalCorrect = report.players.reduce((sum, p) => sum + p.correct_count, 0)
   const total = gold ? report.players.reduce((sum, p) => sum + attempts(p), 0)

@@ -94,3 +94,20 @@ test('gold CSV preserves column headers when the lobby was closed before anyone 
   const csv = reportCsv({ game_mode: 'gold_quest', players: [] })
   assert.equal(csv, '\ufeff순위,닉네임,최종 골드(G),총 풀이 문항 수,정답 수,오답 수,정답률(%)')
 })
+test('battle CSV uses real names, final survival rank and submitted response times', () => {
+  const p = { final_rank: 1, nickname: '홍길동', battle_wins: 3, battle_losses: 0, eliminated_round: null,
+    avg_response_ms: 1820, correct_count: 3, wrong_count: 1 }
+  const csv = reportCsv({ game_mode: 'battle_royale', players: [p,
+    { ...p, final_rank: 2, eliminated_round: 4, nickname: '=123', avg_response_ms: null, correct_count: 0, wrong_count: 0 },
+  ] })
+  assert.equal(csv.charCodeAt(0), 0xfeff)
+  const rows = readCsv(csv)
+  assert.equal(rows[0]['이름'], '홍길동')
+  assert.equal(rows[0]['탈락 라운드'], '생존')
+  assert.equal(rows[0]['정답률(%)'], '75')
+  assert.equal(rows[0]['평균 응답 시간(초)'], '1.82')
+  assert.equal(rows[1]['최종 생존 순위'], '2')
+  assert.equal(rows[1]['이름'], "'=123")
+  assert.equal(rows[1]['탈락 라운드'], '4라운드')
+  assert.equal(rows[1]['평균 응답 시간(초)'], '')
+})
