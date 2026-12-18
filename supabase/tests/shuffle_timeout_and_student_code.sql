@@ -1,4 +1,4 @@
--- Run as postgres in a disposable test project after both 009 files.
+-- Run as postgres in a disposable test project after 010_student_admin_read.sql.
 begin;
 set local plpgsql.check_asserts = on;
 
@@ -148,6 +148,11 @@ begin
   exception when raise_exception then assert sqlerrm='student_identity_locked'; end;
   update public.profiles set avatar_id='robot',total_xp=777,must_change_password=true where id=student;
   set local role service_role;
+  -- Exercise the same column grants used by the Edge Function before calling
+  -- the security-definer RPC. BYPASSRLS does not imply table privileges.
+  assert (select role='student' and student_code='9959801' and class_name='5학년 98반'
+    and display_name='연구원' from public.profiles where id=student);
+  assert (select id=other_id from public.profiles where student_code='9959802' and id<>student);
   begin
     perform public.begin_student_code_change(student,guest,'9959801','2610305');
     assert false;
@@ -177,6 +182,10 @@ begin
   update public.profiles set student_code='9959802' where id=other_id;
   update auth.users set email='2610305@student.eomssam.local' where id=student;
   assert (select raw_user_meta_data @> '{"student_code":"2610305","class_name":"1학년 3반","privacy_agreed":true}' from auth.users where id=student);
+  set local role service_role;
+  assert (select role='student' and student_code='2610305' and class_name='1학년 3반'
+    and display_name='연구원' from public.profiles where id=student);
+  reset role;
   assert (select student_code='2610305' and class_name='1학년 3반' and avatar_id='robot'
     and total_xp=777 and approval_status='approved' and must_change_password from public.profiles where id=student);
   assert not exists (select from quiz_private.student_code_changes where student_id=student);

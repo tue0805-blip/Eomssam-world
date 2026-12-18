@@ -5,14 +5,16 @@
 ## 선지 섞기, 대상 선택 시간, 학번 수정 설치
 
 1. 배틀로얄의 `009_battle_arena.sql`을 적용한 뒤, Supabase **SQL Editor → New query**에 [009_shuffle_timeout_and_student_code.sql](supabase/migrations/009_shuffle_timeout_and_student_code.sql) 전체를 붙여 넣고 한 번만 실행합니다. 두 파일의 번호가 같으므로 파일명 전체를 확인하세요. 이 저장소에는 같은 번호의 마이그레이션이 여러 개 있어 `db push`로 일괄 적용하지 않습니다.
-2. [update-student-code](supabase/functions/update-student-code/index.ts)를 배포합니다. Supabase가 제공하는 `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`를 사용합니다. 서비스 키는 프런트엔드에 넣지 마세요. 함수가 `auth.getUser(token)`으로 세션을 검증하고 교사 권한을 확인하므로 이 함수의 게이트웨이에서 기존 방식의 JWT 검증을 끕니다.
-3. 두 작업에 성공하면 프런트엔드를 배포합니다. 기존 비밀번호 초기화 함수나 Vercel 환경변수는 변경할 필요가 없습니다.
+2. 새 쿼리에서 [010_student_admin_read.sql](supabase/migrations/010_student_admin_read.sql)을 실행합니다. 학번 수정과 비밀번호 초기화에 필요한 프로필 열 5개의 조회 권한을 서버용 `service_role`에 부여합니다. 이미 009와 함수 배포를 마쳤다면 **010만 실행**하면 됩니다. 학생·교사의 권한과 RLS 정책은 유지됩니다.
+3. [update-student-code](supabase/functions/update-student-code/index.ts)를 배포합니다. Supabase가 제공하는 `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`를 사용합니다. 서비스 키는 프런트엔드에 넣지 마세요. 함수가 `auth.getUser(token)`으로 세션을 검증하고 교사 권한을 확인하므로 이 함수의 게이트웨이에서 기존 방식의 JWT 검증을 끕니다.
+4. 설치에 성공하면 프런트엔드를 배포합니다. 기존 비밀번호 초기화 함수나 Vercel 환경변수는 변경할 필요가 없습니다.
 
-터미널을 이용할 때는 프로젝트 루트에서 아래 순서로 실행합니다. `PROJECT_REF`를 실제 프로젝트 ID로 바꾸고, 이미 SQL Editor에서 실행했다면 두 번째 명령은 건너뜁니다.
+터미널을 이용할 때는 프로젝트 루트에서 아래 순서로 실행합니다. `PROJECT_REF`를 실제 프로젝트 ID로 바꾸고, 이미 SQL Editor에서 적용한 파일은 건너뜁니다.
 
 ```sh
 npx --yes supabase@2.122.1 login
 npx --yes supabase@2.122.1 db query --linked --project-ref PROJECT_REF --file supabase/migrations/009_shuffle_timeout_and_student_code.sql
+npx --yes supabase@2.122.1 db query --linked --project-ref PROJECT_REF --file supabase/migrations/010_student_admin_read.sql
 npx --yes supabase@2.122.1 functions deploy update-student-code --project-ref PROJECT_REF --use-api --no-verify-jwt
 ```
 
@@ -82,12 +84,13 @@ Supabase **SQL Editor → New query**에서 적용하지 않은 파일만 순서
 ```sh
 npx --yes supabase@2.122.1 login
 npx --yes supabase@2.122.1 db query --linked --project-ref PROJECT_REF --file supabase/migrations/004_password_reset.sql
+npx --yes supabase@2.122.1 db query --linked --project-ref PROJECT_REF --file supabase/migrations/010_student_admin_read.sql
 npx --yes supabase@2.122.1 functions deploy reset-student-password --project-ref PROJECT_REF --use-api --no-verify-jwt
 ```
 
-1. [004_password_reset.sql](supabase/migrations/004_password_reset.sql)은 **003_student_approval.sql 다음**에 한 번만 실행합니다. 같은 번호의 기존 마이그레이션이 있으므로 `db push`로 전체 파일을 다시 적용하지 마세요. SQL Editor에서 이 파일을 이미 실행했다면 두 번째 명령을 건너뜁니다.
+1. [004_password_reset.sql](supabase/migrations/004_password_reset.sql)은 **003_student_approval.sql 다음**에 한 번만 실행합니다. 이어서 [010_student_admin_read.sql](supabase/migrations/010_student_admin_read.sql)로 서버의 프로필 조회 권한을 설정합니다. 같은 번호의 기존 마이그레이션이 있으므로 `db push`로 전체 파일을 다시 적용하지 마세요. SQL Editor에서 이미 적용한 파일은 건너뜁니다.
 2. [Edge Function](supabase/functions/reset-student-password/index.ts)은 Supabase에서 기본으로 제공하는 `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`를 사용합니다. 서비스 역할 키는 브라우저 코드와 Vercel에 넣지 마세요. `--use-api`로 Docker 없이 배포합니다. `--no-verify-jwt`는 게이트웨이의 기존 JWT 검사만 끕니다. 함수는 직접 Auth의 `getUser(token)`으로 서명을 포함한 토큰 유효성을 확인하고 DB에서 교사 권한을 검사합니다. 인증이나 권한 확인에 실패하면 초기화를 진행하지 않습니다.
-3. 두 명령이 성공하면 위의 **탐험가 프로필과 XP 설치**에 따라 005와 006을 순서대로 적용하고 프런트엔드를 배포합니다. 교사 화면에서 **학생 승인 관리 → 비번 초기화**를 엽니다. 공유 화면을 끄고 학생 본인을 확인한 후 **초기화 실행**을 누릅니다. 소문자와 숫자 10자로 된 임시 비밀번호는 발급 창에서 한 번 확인할 수 있습니다. 복사했다면 학생에게만 전달하고 클립보드도 비워 주세요.
+3. 설치에 성공하면 위의 **탐험가 프로필과 XP 설치**에 따라 005와 006을 순서대로 적용하고 프런트엔드를 배포합니다. 교사 화면에서 **학생 승인 관리 → 비번 초기화**를 엽니다. 공유 화면을 끄고 학생 본인을 확인한 후 **초기화 실행**을 누릅니다. 소문자와 숫자 10자로 된 임시 비밀번호는 발급 창에서 한 번 확인할 수 있습니다. 복사했다면 학생에게만 전달하고 클립보드도 비워 주세요.
 4. 학생은 기존 학번으로 로그인합니다. 예전 개인 PIN 계정은 **기존 개인 PIN 4자리로 로그인**을 선택하고 임시 비밀번호를 입력합니다. 6자 이상의 다른 비밀번호를 저장하면 원래 승인 상태가 유지됩니다. 변경 후에도 이전 PIN 계정은 같은 로그인 메뉴에서 새 비밀번호를 사용합니다.
 
 Auth에서 암호가 변경되는 트랜잭션 안에서 DB 트리거가 강제 변경 표시와 담당 교사, 시각을 함께 기록합니다. 암호 원문이나 해시를 별도 테이블로 복사하지 않습니다. 교사가 발급한 뒤 다시 실제 암호 변경이 있어야 본인의 `clear_must_change_password()`가 잠금을 해제합니다. 응답이 끊겨 발급 결과를 확인할 수 없다면 명단의 최근 초기화 시각을 확인하세요. 동시 발급 잠금은 최대 2분이며 필요하면 새로 발급하세요.
