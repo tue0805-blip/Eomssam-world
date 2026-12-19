@@ -1,4 +1,4 @@
-export type SfxName = 'menuMove' | 'menuConfirm' | 'correct' | 'wrong' |
+export type SfxName = 'menuMove' | 'menuConfirm' | 'correct' | 'wrong' | 'stonePlace' |
   'chestOpen' | 'chestGood' | 'chestJackpot' | 'chestTrap' | 'stealAlert' | 'countdownTick' | 'levelUp'
 
 export type SfxOptions = { streak?: number; seconds?: number }
@@ -18,7 +18,7 @@ type Synth = {
   ctx: AudioContext
   bus: DynamicsCompressorNode
   master: GainNode
-  voices: Set<OscillatorNode>
+  voices: Set<AudioScheduledSourceNode>
 }
 
 let synth: Synth | undefined
@@ -128,6 +128,22 @@ export function playSfx(name: SfxName, options: SfxOptions = {}) {
     }
 
     switch (name) {
+      case 'stonePlace': {
+        tone(930, 0, 0.063, 'triangle', 0.36, 195)
+        const noise = ctx.createBuffer(1, Math.ceil(ctx.sampleRate * 0.016), ctx.sampleRate)
+        const samples = noise.getChannelData(0)
+        for (let i = 0; i < samples.length; i++) {
+          const t = i / samples.length
+          samples[i] = (Math.random() * 2 - 1) * Math.min(1, t * 12) * (1 - t) ** 2 * 0.1
+        }
+        const tap = ctx.createBufferSource()
+        tap.buffer = noise
+        tap.connect(bus)
+        tap.onended = () => { voices.delete(tap); tap.disconnect() }
+        voices.add(tap)
+        tap.start(start)
+        break
+      }
       case 'menuMove':
         tone(660, 0, 0.035, 'square', 0.15)
         break

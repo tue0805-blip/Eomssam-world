@@ -147,3 +147,15 @@ function Chest({ open, ...props }: IconProps & { open: boolean }) {
 
 export function PixelChestClosed(props: IconProps) { return <Chest {...props} open={false} /> }
 export function PixelChestOpen(props: IconProps) { return <Chest {...props} open /> }
+export function PixelOmok(props: IconProps) {
+  return <Sprite {...props}>
+    <path fill="#8b492c" d="M1 2h22v22H1z" />
+    <path fill="#ffce82" d="M1 0h22v22H1z" />
+    <path fill="#b47444" d="M5 1h1v20H5zM11 1h1v20h-1zM17 1h1v20h-1zM2 5h20v1H2zM2 11h20v1H2zM2 17h20v1H2z" />
+    <path fill="#0c1130" d="M4 2h4v1h2v2h1v4h-1v2H8v1H4v-1H2V9H1V5h1V3h2z" />
+    <path fill="#72e8ff" d="M4 4h3v1H5v2H3V5h1z" />
+    <path fill="#65351a" d="M15 10h4v1h2v2h1v4h-1v2h-2v1h-4v-1h-2v-2h-1v-4h1v-2h2z" />
+    <path fill="#fffdf1" d="M15 11h4v1h1v1h1v4h-1v1h-1v1h-4v-1h-1v-1h-1v-4h1v-1h1z" />
+    <path fill="#b4c0ed" d="M19 15h2v2h-1v1h-1v1h-4v-1h2v-1h2z" />
+  </Sprite>
+}

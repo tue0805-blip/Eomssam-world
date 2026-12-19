@@ -5,11 +5,12 @@ import RoomPin from '../components/RoomPin'
 import LevelUpBanner from '../components/LevelUpBanner'
 import { useSound } from '../contexts/SoundContext'
 import { AVATAR_CATALOG, PixelAvatar, type AvatarId } from '../components/pixel/PixelAvatars'
-import { PixelAtom, PixelBolt, PixelChestOpen, PixelCrown, PixelFlask, PixelPlanet } from '../components/pixel/PixelIcons'
+import { PixelAtom, PixelBolt, PixelChestOpen, PixelCrown, PixelFlask, PixelOmok, PixelPlanet } from '../components/pixel/PixelIcons'
 import { joinRoom, useProfile, useUser } from '../lib/auth'
 import { equipAvatar, readExplorer, type ExplorerProfile, type QuestRecord } from '../lib/explorer'
 import { getRpgLevel } from '../lib/rpgLevel'
-import { errorText } from '../lib/supabase'
+import { errorText, getClient } from '../lib/supabase'
+import { recordText, type OmokStats } from '../lib/omokApi'
 import './Profile.css'
 
 const number = new Intl.NumberFormat('ko-KR')
@@ -17,6 +18,23 @@ const when = new Intl.DateTimeFormat('ko-KR', { month: 'short', day: 'numeric', 
   minute: '2-digit', hourCycle: 'h23', timeZone: 'Asia/Seoul' })
 function percent(correct: number, answered: number) {
   return answered ? Math.round(1000 * correct / answered) / 10 + '%' : '—'
+}
+
+function OmokBadge() {
+  const { profile } = useProfile()
+  const [stats, setStats] = useState<OmokStats>()
+  useEffect(() => {
+    if (!profile) return
+    let alive = true
+    void getClient().from('profiles').select('omok_wins,omok_draws,omok_losses')
+      .eq('id', profile.id).single<OmokStats>().then(({ data }) => {
+        if (data && alive) setStats(data)
+      })
+    return () => { alive = false }
+  }, [profile])
+  return <Link to="/omok" className="col-span-full flex items-center justify-center gap-2 border-2 bg-well p-2 font-pixel text-sm font-bold text-gold">
+    <PixelOmok />{stats ? '오목 전적 · ' + recordText(stats) : '오목 대전 (2인)'} 〉
+  </Link>
 }
 
 function Hero({ data }: { data: ExplorerProfile }) {
@@ -50,6 +68,7 @@ function Hero({ data }: { data: ExplorerProfile }) {
         <div><dt><PixelPlanet size={22} />총 탐험</dt><dd className="text-brand">{number.format(data.games_played)}회</dd></div>
         <div><dt><PixelFlask size={20} />누적 정답률</dt><dd className="text-mint">{percent(data.total_correct, data.total_answered)}</dd></div>
       </dl>
+      <OmokBadge />
     </section>
   )
 }

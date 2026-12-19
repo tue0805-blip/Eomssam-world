@@ -5,6 +5,7 @@ import { closeStudentRoom, updateStudentRoomSettings, type StudentRoomCard, type
 import { errorText } from '../../lib/supabase'
 import RoomGrid from './RoomGrid'
 import SoloSettingsPanel from '../solo/SoloSettingsPanel'
+import OmokAdmin from '../omok/OmokAdmin'
 
 const controls = [
   ['student_room_creation_enabled', '학생 방 개설 허용'],
@@ -59,5 +60,6 @@ export default function StudentRoomAdmin() {
     </div>
     <SoloSettingsPanel />
     <RoomGrid manage rooms={data?.rooms} busy={busy} refresh={refresh} onAction={close} />
+    <OmokAdmin />
   </section>
 }

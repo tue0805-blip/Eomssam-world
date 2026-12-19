@@ -81,7 +81,30 @@ test('unlock is lazy, reuses the WebKit context and resumes interrupted audio', 
   assert.equal(clampVolume(NaN), 0.7)
 })
 
-test('all eleven presets ramp from and back to silence and schedule a finite stop', async t => {
+test('stone placement mixes a short falling triangle and a quiet noise transient', async t => {
+  const { playSfx, unlockAudio, instances } = await setup(t)
+  unlockAudio()
+  const [ctx] = instances
+  ctx.sampleRate = 48000
+  const tap = Object.assign(new Node(), { start(at) { this.startAt = at } })
+  ctx.createBufferSource = () => tap
+  ctx.createBuffer = (_, size) => {
+    const samples = new Float32Array(size)
+    return { getChannelData: () => samples }
+  }
+  playSfx('stonePlace')
+  const tone = ctx.voices[0]
+  assert.equal(tone.type, 'triangle')
+  assert.ok(tone.frequency.events[0][0] > tone.frequency.events[1][0])
+  assert.equal(tap.startAt, tone.startAt)
+  assert.equal(tap.output, tone.output.output)
+  const samples = tap.buffer.getChannelData(0)
+  assert.ok(samples.length <= ctx.sampleRate * 0.02)
+  assert.ok(samples.every(v => Math.abs(v) <= 0.1))
+  assert.ok(samples.some(v => v !== 0))
+})
+
+test('melodic presets ramp from and back to silence and schedule a finite stop', async t => {
   const { playSfx, unlockAudio, instances } = await setup(t)
   unlockAudio()
   const [ctx] = instances

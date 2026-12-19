@@ -7,7 +7,7 @@ import { StudentLogin, StudentPass, StudentRecords, StudentRegistration } from '
 import { joinRoom, useProfile, useUser } from '../lib/auth'
 import { errorText } from '../lib/supabase'
 import { Credits, TitleScreen } from '../components/pixel/TitleScreen'
-import { PixelAtom, PixelBolt, PixelCap, PixelExplorer, PixelFlask, PixelHeart } from '../components/pixel/PixelIcons'
+import { PixelAtom, PixelBolt, PixelCap, PixelExplorer, PixelFlask, PixelHeart, PixelOmok } from '../components/pixel/PixelIcons'
 
 function EntryScreen({ children }: { children: ReactNode }) {
   const { play } = useSound()
@@ -79,6 +79,7 @@ export default function Home() {
       <h2 className="text-center text-2xl">교사로 로그인했어요</h2>
       <button className="btn mt-8 w-full" onClick={() => { play('menuConfirm'); navigate('/teacher') }}>교사 대시보드 <ArrowRight /></button>
       <Link className="btn secondary mt-4 w-full" to="/solo"><PixelAtom />싱글플레이 (혼자 연습)</Link>
+      <Link className="btn secondary mt-4 w-full" to="/omok" onClick={() => play('menuConfirm')}><PixelOmok />오목 대전 (2인)</Link>
     </EntryScreen>
   )
   if (profile && profile.approval_status !== 'approved') return (
@@ -100,6 +101,9 @@ export default function Home() {
             {profile.student_code && <button className="text-sm text-brand underline underline-offset-4" onClick={() => setRecords(true)}>내 누적 기록</button>}
             {signedIn && <Link className="btn secondary w-full" to="/solo" onClick={() => play('menuConfirm')}>
               <PixelAtom />싱글플레이 (혼자 연습)
+            </Link>}
+            {signedIn && <Link className="btn secondary w-full" to="/omok" onClick={() => play('menuConfirm')}>
+              <PixelOmok />오목 대전 (2인)
             </Link>}
           </div>
         ) : (
