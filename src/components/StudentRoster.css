@@ -1,6 +1,7 @@
 .workspace-tabs, .status-tabs { display: flex; gap: 8px; }
-.workspace-tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
-@media (max-width: 980px) {
+.workspace-tabs { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); }
+@media (max-width: 1080px) {
+  .workspace-tabs button:last-child { grid-column: 1/-1; }
   .workspace-tabs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 .workspace-tabs button, .status-tabs button {
@@ -8,7 +9,7 @@
   justify-content: center;
   align-items: center;
   gap: 9px;
-  padding: 10px 20px;
+  padding: 10px 8px;
   color: var(--color-muted);
   background: var(--color-well);
   border: 2px solid var(--color-line);

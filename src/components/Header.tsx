@@ -7,7 +7,7 @@ import Dialog from './Dialog'
 import SoundToggleButton from './pixel/SoundToggleButton'
 import { useSound } from '../contexts/SoundContext'
 import { PixelAvatar } from './pixel/PixelAvatars'
-import { PixelCap, PixelCrown, PixelFlask, PixelLetter } from './pixel/PixelIcons'
+import { PixelBolt, PixelCap, PixelCrown, PixelFlask, PixelLetter } from './pixel/PixelIcons'
 
 function TeacherLogin({ close }: { close: () => void }) {
   const { play } = useSound()
@@ -84,6 +84,7 @@ export default function Header() {
             {explorer && <NavLink className="profile-link" to={'/profile' + (params.get('pin')?.match(/^\d{6}$/) ? '?pin=' + params.get('pin') : '')}>
               <PixelAvatar avatarId={profile.avatar_id} size={28} />내 프로필
             </NavLink>}
+            {explorer && <NavLink className="hall-link arena-link" to="/rooms"><PixelBolt size={23} />자유 대전<span> (방 만들기)</span></NavLink>}
             <NavLink className="hall-link" to="/hall-of-fame"><PixelCrown size={24} />명예의 전당</NavLink>
             <NavLink className="hall-link suggestion-link" to="/suggestions"><PixelLetter size={24} />건의함</NavLink>
           </div>}

@@ -5,7 +5,7 @@ import { createBattleRoyaleRoom } from './battleRoyaleApi'
 import { saveAutoAdvance } from './battle'
 import { errorText, getClient } from './supabase'
 
-export type QuizSummary = { id: string; title: string; questions: { count: number }[] }
+export type QuizSummary = { id: string; title: string; is_student_playable: boolean; questions: { count: number }[] }
 
 export function useQuizzes() {
   const [quizzes, setQuizzes] = useState<QuizSummary[]>([])
@@ -17,7 +17,7 @@ export function useQuizzes() {
   useEffect(() => {
     let cancelled = false
     setLoading(true)
-    getClient().from('quiz_sets').select('id,title,questions(count)')
+    getClient().from('quiz_sets').select('id,title,is_student_playable,questions(count)')
       .eq('archived', false).order('created_at', { ascending: false })
       .then(({ data, error }) => {
         if (cancelled) return

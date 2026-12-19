@@ -93,6 +93,9 @@ export default function Home() {
             <p className="flex min-w-0 items-center gap-2 font-pixel font-bold text-mint wrap-anywhere">
               <PixelExplorer size={32} />{profile.display_name || '탐험가'}님, 환영해요!
             </p>
+            {signedIn && <Link className="flex items-center gap-1 font-pixel font-bold text-gold" to="/rooms">
+              <PixelBolt size={22} />자유 대전 (방 만들기)
+            </Link>}
             {profile.student_code && <button className="text-sm text-brand underline underline-offset-4" onClick={() => setRecords(true)}>내 누적 기록</button>}
           </div>
         ) : (

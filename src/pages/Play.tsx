@@ -5,6 +5,8 @@ import Leaderboard, { FinalResults } from '../components/Leaderboard'
 import { ClassicHud } from '../components/PlayerHud'
 import { PixelAvatar } from '../components/pixel/PixelAvatars'
 import { PixelExplorer, PixelFlask, PixelHeart } from '../components/pixel/PixelIcons'
+import { useStudentHost } from '../lib/useStudentHost'
+import StudentLobby, { RoomExit } from '../components/rooms/StudentLobby'
 import StudentQuestion from '../components/StudentQuestion'
 import { FinishedLevel } from '../components/LevelUpBanner'
 import { useSound } from '../contexts/SoundContext'
@@ -122,7 +124,7 @@ function Results(props: PlayProps & { players: Player[]; userId: string }) {
         </div> : <p>문제를 시작하기 전에 방이 종료됐어요.</p>}
       </section>
       {!!result.question_count && <FinalResults players={props.players} />}
-      <Link className="btn justify-self-center" to="/">홈으로</Link>
+      <RoomExit room={props.room} xp={me?.xp_awarded} />
     </div>
   )
   const skipped = result.is_correct === null
@@ -147,7 +149,7 @@ function Results(props: PlayProps & { players: Player[]; userId: string }) {
         </div>
         <PersonalStats result={result} />
         <AnswerHistory marks={result.marks} />
-        <p className="text-center text-sm font-semibold text-muted">선생님이 진행하면 화면이 자동으로 바뀌어요.</p>
+        <p className="text-center text-sm font-semibold text-muted">{props.room.host_type === 'student' ? '5초 후 자동으로 진행됩니다.' : '선생님이 진행하면 화면이 자동으로 바뀌어요.'}</p>
       </section>
       <Leaderboard players={props.players} limit={5} />
     </div>
@@ -155,22 +157,31 @@ function Results(props: PlayProps & { players: Player[]; userId: string }) {
 }
 
 function PlayerRoom({ pin, userId }: { pin: string; userId: string }) {
-  const { room, players, kicked, error, loading, refresh, offline } = useRoom(pin)
+  const { room, quizTitle, players, kicked, error, loading, refresh, offline } = useRoom(pin)
+  const delayed = useStudentHost(room, userId, refresh)
+  const studentRoom = room?.host_type === 'student'
   const screen = room && stage[room.status]
   const roundKey = screen + '-' + room?.current_question_index
   useEffect(() => { window.scrollTo(0, 0) }, [roundKey])
 
   if (kicked) return <main className="panel m-auto p-7 text-center">
-    <p className="mb-5 font-bold" role="alert">선생님이 이 방에서 내보냈어요.</p>
+    <p className="mb-5 font-bold" role="alert">이 방에서 내보내졌거나 참여 권한이 변경됐어요.</p>
     <Link className="btn" to="/">홈으로</Link>
   </main>
   if (!room && !loading && !error) return <Navigate replace to={'/?pin=' + pin} />
-  if (room?.host_id === userId) return <Navigate replace to={'/teacher/room/' + pin} />
-  if (room?.game_mode === 'battle_royale') return <BattlePlay key={room.id} room={room} userId={userId} />
+  if (studentRoom && room.student_cancelled) return <main className="panel m-auto grid gap-5 p-7 text-center">
+    <h1>자유 대전 방이 종료됐어요.</h1>
+    <RoomExit room={room} />
+  </main>
+  if (!studentRoom && room?.host_id === userId) return <Navigate replace to={'/teacher/room/' + pin} />
+  const warning = delayed && <p role="status" className="text-center text-gold">자동 진행 연결을 다시 확인하고 있어요…</p>
+  if (room?.game_mode === 'battle_royale' && (!studentRoom || room.status !== 'waiting'))
+    return <>{warning}<BattlePlay key={room.id} room={room} userId={userId} /></>
 
   return (
     <main className={'mx-auto grid w-full grid-cols-1 items-start gap-5 px-4 pt-3 pb-10 sm:px-6 sm:pt-7 ' +
       (screen === 'finished' ? 'max-w-6xl' : 'max-w-5xl')}>
+      {warning}
       {(offline || error) && (
         <div role="status" className="flex flex-wrap items-center justify-center gap-2 border-2 bg-gold/15 p-3 font-bold">
           <WifiOff size={18} />{offline ? '인터넷에 연결되면 자동으로 이어집니다.' : '방 정보를 다시 확인하고 있어요.'}
@@ -178,10 +189,11 @@ function PlayerRoom({ pin, userId }: { pin: string; userId: string }) {
         </div>
       )}
       {room?.game_mode === 'classic' && <ClassicHud key={room.id} room={room} players={players} userId={userId} />}
-      {room?.status === 'finished' && <FinishedLevel key={room.id} roomId={room.id}
+      {room?.status === 'finished' && <FinishedLevel key={'level-' + room.id} roomId={room.id}
         award={players.find(player => player.player_id === userId)?.xp_awarded} />}
       {loading || !room || (error && !players.length && screen !== 'question')
         ? <p role="status" className="text-center">방을 확인하는 중…</p>
+        : screen === 'waiting' && studentRoom ? <StudentLobby room={room} title={quizTitle} players={players} userId={userId} refresh={refresh} />
         : screen === 'waiting' ? <Waiting room={room} players={players} userId={userId} />
         : room.game_mode === 'gold_quest' ?
           <GoldPlay room={room} players={players} userId={userId} offline={offline} refresh={refresh} />

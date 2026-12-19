@@ -74,7 +74,7 @@ export default function StudentQuestion(props: PlayProps & { offline: boolean; u
           {submitted ? <CheckCircle2 className="size-20 text-mint" fill="#0c363d" strokeWidth={1.7} />
             : <Hourglass className="size-16 text-brand" />}
           <h2 className="mt-2 text-3xl font-black">{submitted ? '제출 완료!' : '시간이 끝났어요'}</h2>
-          <p className="text-lg font-semibold text-muted">선생님의 정답 공개를 기다려 주세요.</p>
+          <p className="text-lg font-semibold text-muted">{room.host_type === 'student' ? '모두 제출하거나 시간이 끝나면 결과가 공개됩니다.' : '선생님의 정답 공개를 기다려 주세요.'}</p>
         </div>
       ) : !question ? (
         <p role="status">{error || (issue ? '제출 여부를 확인하고 있어요…' : '문제를 불러오는 중…')}</p>

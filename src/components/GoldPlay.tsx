@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { ArrowRight, ArrowRightLeft, CheckCircle2, CircleAlert, HandCoins, X } from 'lucide-react'
-import { Link } from 'react-router-dom'
+import { RoomExit } from './rooms/StudentLobby'
 import { formatGoldTime, type GoldEvent, type TargetOffer } from '../lib/goldQuestApi'
 import { buildShuffledChoices } from '../lib/choiceShuffle'
 import { attackText } from '../lib/goldLive'
@@ -229,14 +229,14 @@ function GoldTurn({ room, userId, players, offline, refresh, alerts, seconds }: 
 
 export default function GoldPlay(props: Props) {
   const { room, userId, players, refresh } = props
-  const { seconds, clockError } = useGoldClock(room, refresh, false)
+  const { seconds, clockError } = useGoldClock(room, refresh, room.host_type === 'student' && room.host_id === userId)
   useCountdownSound(seconds)
   const { alerts } = useGoldEvents(room, userId)
   const index = players.findIndex(p => p.player_id === userId)
   const me = players[index]
   if (room.status === 'finished') return <>
     <GoldFinal players={players} userId={userId} />
-    <Link className="btn justify-self-center" to="/">홈으로</Link>
+    <RoomExit room={room} xp={me?.xp_awarded} />
   </>
   return <>
     <div className="player-hud">

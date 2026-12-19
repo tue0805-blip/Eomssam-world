@@ -45,12 +45,12 @@ const messages: Record<string, string> = {
   invalid_question: '문항 내용, 정답, 시간과 배점을 확인해 주세요.',
   quiz_in_use: '이 퀴즈로 열린 방을 먼저 종료해 주세요.',
   quiz_not_found: '퀴즈를 찾을 수 없습니다. 목록을 다시 확인해 주세요.',
-  not_host: '이 방을 개설한 교사만 진행할 수 있어요.',
+  not_host: '이 방의 방장만 진행할 수 있어요.',
   invalid_transition: '현재 단계에서 진행할 수 없는 동작입니다.',
   stale_room: '다른 화면에서 이미 진행한 단계입니다.',
   missing_question: '문항 순서를 확인해 주세요.',
   room_closed: '이미 시작했거나 종료된 방입니다.',
-  player_kicked: '선생님이 이 방에서 내보낸 계정입니다.',
+  player_kicked: '방장이 이 방에서 내보낸 계정입니다.',
   pin_unavailable: '방 PIN을 발급하지 못했어요. 다시 시도해 주세요.',
   '42703': '데이터베이스 업데이트가 필요합니다. 관리자에게 문의해 주세요.',
   PGRST202: '데이터베이스 업데이트가 필요합니다. 관리자에게 문의해 주세요.',
@@ -83,6 +83,7 @@ const messages: Record<string, string> = {
 
 export function errorText(error: unknown) {
   const e = error as { code?: string; message?: string } | null
+  if (e?.code === 'P0001' && e.message && /^[가-힣]/.test(e.message)) return e.message
   return messages[e?.code ?? ''] ?? messages[e?.message ?? ''] ??
     '요청을 처리하지 못했습니다. 연결을 확인하고 다시 시도해 주세요.'
 }

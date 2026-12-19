@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom'
 import { PixelFlask } from '../components/pixel/PixelIcons'
 import QuizEditor, { type QuizDraft } from '../components/QuizEditor'
 import { useCreateRoom, useQuizzes, type QuizSummary } from '../lib/quizzes'
+import { toggleQuizStudentPlayable } from '../lib/studentRoomsApi'
 import { errorText, getClient } from '../lib/supabase'
 
 export default function Quizzes() {
@@ -31,6 +32,19 @@ export default function Quizzes() {
     if (error) setProblem(errorText(error))
     else setDraft({ id: quiz.id, title: quiz.title, questions: data })
     setBusy(false)
+  }
+
+  async function changeVisibility(quiz: QuizSummary) {
+    setBusy(true)
+    done()
+    try {
+      await toggleQuizStudentPlayable(quiz.id, !quiz.is_student_playable)
+      done(quiz.is_student_playable ? '학생 자유 대전 목록에서 숨겼어요.' : '학생 자유 대전에 공개했어요.')
+    } catch (err) {
+      setProblem(errorText(err))
+    } finally {
+      setBusy(false)
+    }
   }
 
   async function remove(quiz: QuizSummary) {
@@ -73,6 +87,11 @@ export default function Quizzes() {
                 <div className="min-w-0 flex-1">
                   <h2 className="font-sans font-extrabold text-xl wrap-anywhere">{quiz.title}</h2>
                   <p className="font-semibold text-muted">{quiz.questions[0]?.count ?? 0}문항</p>
+                  <label className="mt-2 flex cursor-pointer items-center gap-2 text-sm text-brand">
+                    <input className="size-5" type="checkbox" role="switch" disabled={disabled}
+                      checked={quiz.is_student_playable} onChange={() => changeVisibility(quiz)} />
+                    학생 자유 대전 공개
+                  </label>
                 </div>
                 <div className="flex w-full flex-wrap items-center justify-between gap-2 sm:w-auto sm:gap-6">
                   <button className="inline-flex items-center gap-1.5 py-3 font-bold hover:text-brand" disabled={disabled}

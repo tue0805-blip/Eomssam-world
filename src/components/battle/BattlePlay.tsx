@@ -10,6 +10,7 @@ import {
 import { errorText } from '../../lib/supabase'
 import { useBattleClock, useBattleLive, type Sample } from '../../lib/useBattleLive'
 import type { Room } from '../../lib/useRoom'
+import { RoomExit } from '../rooms/StudentLobby'
 import { FinishedLevel } from '../LevelUpBanner'
 import { PixelAvatar } from '../pixel/PixelAvatars'
 import { PixelBolt, PixelCrown } from '../pixel/PixelIcons'
@@ -125,7 +126,7 @@ function Outcome({ duel, correct }: { duel: SpectatorMatch; correct?: boolean | 
   </div>
 }
 
-function BattleFinish({ data, duel }: { data: BattleState; duel: SpectatorMatch | null }) {
+function BattleFinish({ room, data, duel }: { room: Room; data: BattleState; duel: SpectatorMatch | null }) {
   const { me } = data
   const answered = (me.correct_count ?? 0) + (me.wrong_count ?? 0)
   return <>
@@ -140,7 +141,7 @@ function BattleFinish({ data, duel }: { data: BattleState; duel: SpectatorMatch 
     </section>}
     {duel && <Outcome duel={duel} correct={data.match?.is_correct} />}
     <BattlePodium mine={me.id} players={data.roster.map(p => p.id === me.id ? me : p)} />
-    <Link className="btn justify-self-center" to="/">홈으로</Link>
+    <RoomExit room={room} xp={me.xp_awarded} />
   </>
 }
 
@@ -168,7 +169,7 @@ function Participant({ sample, room, userId, blocked, refresh }: {
     if (verdict === 'bye' && match?.is_correct) play('chestGood')
   }, [step, phase, verdict, match?.id, match?.is_correct, play])
 
-  if (phase === 'finished') return <BattleFinish data={data} duel={duel} />
+  if (phase === 'finished') return <BattleFinish room={room} data={data} duel={duel} />
   return <>
     <BattleHud data={data} seconds={seconds} percent={percent} />
     {phase === 'lobby' && <BattleWaiting data={data} pin={room.pin} />}

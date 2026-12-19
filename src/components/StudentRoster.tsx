@@ -11,7 +11,8 @@ import PasswordResetDialog from './PasswordResetDialog'
 import StudentCodeDialog from './StudentCodeDialog'
 import HallSettingsPanel from './HallSettingsPanel'
 import SuggestionBoard from './suggestions/SuggestionBoard'
-import { PixelCrown, PixelExplorer, PixelFlask, PixelLetter } from './pixel/PixelIcons'
+import StudentRoomAdmin from './rooms/StudentRoomAdmin'
+import { PixelBolt, PixelCrown, PixelExplorer, PixelFlask, PixelLetter } from './pixel/PixelIcons'
 import './StudentRoster.css'
 
 const statusLabels = { pending: '승인 대기', approved: '승인 완료', rejected: '거절됨' }
@@ -247,6 +248,7 @@ export default function TeacherWorkspace({ userId, children }: { userId: string;
   const tab = params.get('tab')
   const students = tab === 'students'
   const hall = tab === 'hall'
+  const rooms = tab === 'rooms'
   const suggestions = tab === 'suggestions'
   const unanswered = useSuggestionQuery(getUnansweredSuggestionsCount, 15000)
   function selectTab(next: string) {
@@ -260,7 +262,7 @@ export default function TeacherWorkspace({ userId, children }: { userId: string;
   return (
     <>
       <div className="workspace-tabs mb-6" role="group" aria-label="교사 대시보드 메뉴">
-        <button aria-pressed={!students && !hall && !suggestions} onClick={() => selectTab('')}><PixelFlask />게임 관제실</button>
+        <button aria-pressed={!students && !hall && !suggestions && !rooms} onClick={() => selectTab('')}><PixelFlask />게임 관제실</button>
         <button aria-pressed={students} onClick={() => selectTab('students')}>
           <PixelExplorer />학생 승인 관리
           <span role="status" aria-label={'승인 대기 ' + (pending ?? '확인 중')}>{pending ?? (roster.error ? '!' : '…')}</span>
@@ -271,8 +273,10 @@ export default function TeacherWorkspace({ userId, children }: { userId: string;
           <span role="status" title={unanswered.error || '공개된 미답변 건의'}
             aria-label={'미답변 건의 ' + (unanswered.data ?? '확인 중')}>{unanswered.data ?? (unanswered.error ? '!' : '…')}</span>
         </button>
+        <button aria-pressed={rooms} onClick={() => selectTab('rooms')}><PixelBolt />자유 대전 방 관리</button>
       </div>
-      <div hidden={students || hall || suggestions}>{children}</div>
+      {rooms && <StudentRoomAdmin />}
+      <div hidden={students || hall || suggestions || rooms}>{children}</div>
       {hall && <HallSettingsPanel />}
       {students && <Roster {...roster} />}
       {suggestions && <SuggestionBoard manage refreshCount={unanswered.refresh} />}

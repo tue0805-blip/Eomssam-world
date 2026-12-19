@@ -13,6 +13,7 @@ import Home from './pages/Home'
 const HallOfFame = lazy(() => import('./pages/HallOfFame'))
 const Suggestions = lazy(() => import('./pages/Suggestions'))
 const Profile = lazy(() => import('./pages/Profile'))
+const Rooms = lazy(() => import('./pages/Rooms'))
 const Play = lazy(() => import('./pages/Play'))
 const Teacher = lazy(() => import('./pages/Teacher'))
 const Quizzes = lazy(() => import('./pages/Quizzes'))
@@ -61,6 +62,7 @@ const router = createBrowserRouter([{
     { path: '/hall-of-fame', element: <HallOfFame /> },
     { path: '/suggestions', element: <Suggestions /> },
     { path: '/profile', element: <Profile /> },
+    { path: '/rooms', element: <Rooms /> },
     { path: '/play/:pin', element: <Play /> },
     { path: '*', element: <Navigate to="/" replace /> },
   ],
