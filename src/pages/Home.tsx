@@ -7,7 +7,7 @@ import { StudentLogin, StudentPass, StudentRecords, StudentRegistration } from '
 import { joinRoom, useProfile, useUser } from '../lib/auth'
 import { errorText } from '../lib/supabase'
 import { Credits, TitleScreen } from '../components/pixel/TitleScreen'
-import { PixelBolt, PixelCap, PixelExplorer, PixelFlask, PixelHeart } from '../components/pixel/PixelIcons'
+import { PixelAtom, PixelBolt, PixelCap, PixelExplorer, PixelFlask, PixelHeart } from '../components/pixel/PixelIcons'
 
 function EntryScreen({ children }: { children: ReactNode }) {
   const { play } = useSound()
@@ -78,6 +78,7 @@ export default function Home() {
       <PixelCap className="mx-auto mb-3" size={60} />
       <h2 className="text-center text-2xl">교사로 로그인했어요</h2>
       <button className="btn mt-8 w-full" onClick={() => { play('menuConfirm'); navigate('/teacher') }}>교사 대시보드 <ArrowRight /></button>
+      <Link className="btn secondary mt-4 w-full" to="/solo"><PixelAtom />싱글플레이 (혼자 연습)</Link>
     </EntryScreen>
   )
   if (profile && profile.approval_status !== 'approved') return (
@@ -97,6 +98,9 @@ export default function Home() {
               <PixelBolt size={22} />자유 대전 (방 만들기)
             </Link>}
             {profile.student_code && <button className="text-sm text-brand underline underline-offset-4" onClick={() => setRecords(true)}>내 누적 기록</button>}
+            {signedIn && <Link className="btn secondary w-full" to="/solo" onClick={() => play('menuConfirm')}>
+              <PixelAtom />싱글플레이 (혼자 연습)
+            </Link>}
           </div>
         ) : (
           <div className="modes" role="group" aria-label="참여 방식" onKeyDown={moveFocus}

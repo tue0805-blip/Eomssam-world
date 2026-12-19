@@ -39,7 +39,7 @@ export default function Quizzes() {
     done()
     try {
       await toggleQuizStudentPlayable(quiz.id, !quiz.is_student_playable)
-      done(quiz.is_student_playable ? '학생 자유 대전 목록에서 숨겼어요.' : '학생 자유 대전에 공개했어요.')
+      done(quiz.is_student_playable ? '자유 대전과 싱글플레이에서 숨겼어요.' : '자유 대전과 싱글플레이에 공개했어요.')
     } catch (err) {
       setProblem(errorText(err))
     } finally {
@@ -68,6 +68,7 @@ export default function Quizzes() {
           <Plus size={20}/> 새 퀴즈
         </button>
       </div>
+      <p className="mb-5 text-muted">‘학생 자유 대전 공개’를 켜면 싱글플레이에서도 문제를 풀고 정답을 확인할 수 있어요. 시험용 퀴즈는 공개를 꺼 주세요.</p>
       {notice && <p role="status" className="mb-5 font-bold text-mint">{notice}</p>}
       {message && <p role="alert" className="error mb-5">{message}</p>}
       {loading ? <p role="status">목록을 불러오는 중…</p> :

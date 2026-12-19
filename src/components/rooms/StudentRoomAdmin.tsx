@@ -4,6 +4,7 @@ import { useStudentRooms } from '../../lib/useStudentRooms'
 import { closeStudentRoom, updateStudentRoomSettings, type StudentRoomCard, type StudentRoomSettings } from '../../lib/studentRoomsApi'
 import { errorText } from '../../lib/supabase'
 import RoomGrid from './RoomGrid'
+import SoloSettingsPanel from '../solo/SoloSettingsPanel'
 
 const controls = [
   ['student_room_creation_enabled', '학생 방 개설 허용'],
@@ -56,6 +57,7 @@ export default function StudentRoomAdmin() {
       <p role="status" className="text-mint">{!data && !error ? '설정 확인 중…' : notice}</p>
       {(problem || error) && <p role="alert" className="error">{problem || error}</p>}
     </div>
+    <SoloSettingsPanel />
     <RoomGrid manage rooms={data?.rooms} busy={busy} refresh={refresh} onAction={close} />
   </section>
 }

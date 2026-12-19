@@ -167,7 +167,7 @@ const sprites: Record<AvatarId, string[]> = {
 }
 
 // Build one compound path per color once, even when a large roster reorders.
-function draw(rows: string[]) {
+export function drawPixelSprite(rows: string[]) {
   const paths = new Map<string, string>()
   rows.forEach((row, y) => {
     for (let x = 0; x < row.length; x++) {
@@ -179,7 +179,7 @@ function draw(rows: string[]) {
   return [...paths].map(([key, d]) => <path key={key} d={d} fill={palette[key]} />)
 }
 
-const artwork = new Map(AVATAR_CATALOG.map(({ id }) => [id, draw(sprites[id])]))
+const artwork = new Map(AVATAR_CATALOG.map(({ id }) => [id, drawPixelSprite(sprites[id])]))
 
 export function PixelAvatar({ avatarId = 'alchemist', size = 32, className = '' }: {
   avatarId?: AvatarId; size?: number | string; className?: string

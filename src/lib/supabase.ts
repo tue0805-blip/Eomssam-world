@@ -20,6 +20,13 @@ export async function getRole(userId: string) {
 }
 
 const messages: Record<string, string> = {
+  solo_disabled: '선생님이 싱글플레이를 잠시 닫아 두었습니다.',
+  solo_not_found: '내 연습 기록을 찾지 못했어요. 퀴즈 목록에서 다시 선택해 주세요.',
+  solo_quiz_unavailable: '지금은 사용할 수 없는 퀴즈예요. 목록을 다시 확인해 주세요.',
+  solo_stale_step: '이미 제출한 문항이에요. 최신 진행 상태를 불러와 주세요.',
+  solo_invalid_source: '내가 완료한 같은 퀴즈의 기록에서만 복습할 수 있어요.',
+  solo_no_mistakes: '틀린 문제가 없어 복습을 시작할 수 없어요.',
+  invalid_solo_settings: '일일 XP 상한은 0 또는 50~1000 XP로 설정해 주세요.',
   missing_config: 'Supabase 연결 설정이 필요합니다. 관리자에게 문의해 주세요.',
   invalid_student_code: '학번은 숫자 7자리로 입력해 주세요.',
   invalid_ranking_limit: '상위 노출 인원은 5~50명으로 설정해 주세요.',

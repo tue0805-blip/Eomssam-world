@@ -1,0 +1,250 @@
+.solo-page {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  width: min(93%, 1120px);
+  margin: clamp(16px, 3vw, 40px) auto 60px;
+  gap: 24px;
+  overflow-wrap: anywhere;
+}
+.solo-run { max-width: 880px; }
+.solo-teacher, .solo-resume {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  border: 2px solid #927748;
+  padding: 10px 18px;
+  color: var(--color-gold);
+  background: #352b3a;
+  font: 700 15px/1.6 var(--font-pixel);
+}
+.solo-teacher a { flex: none; text-decoration: underline; }
+.solo-resume { border-color: #4897c6; background: #142848; color: white; }
+.solo-resume button { flex: none; }
+.solo-hero {
+  display: grid;
+  grid-template-columns: auto 1fr minmax(40%, 1fr);
+  align-items: center;
+  gap: clamp(16px, 2.5vw, 36px);
+  padding: clamp(22px, 3vw, 40px);
+  background: url('/stars.svg') center / 550px, linear-gradient(115deg, #2c2668, #141c42 55%, #102d42);
+}
+.solo-hero h1 {
+  font-size: clamp(26px, 3.2vw, 42px);
+  text-shadow: 0 3px #4634a4, 3px 4px #070b25;
+  line-height: 1.25;
+  margin: 6px 0 10px;
+}
+.solo-portrait {
+  padding: 10px;
+  border: 3px solid #bfabff;
+  background: radial-gradient(#7640c5,#20184b);
+  box-shadow: inset 0 0 0 4px #110e31, 4px 4px #0c1033;
+}
+.solo-daily { background: #0b1230ed; border: 2px solid #405785; padding: 16px 20px; }
+.solo-modes, .solo-answers { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.solo-modes button {
+  --mode: var(--color-brand);
+  display: flex;
+  align-items: center;
+  text-align: left;
+  gap: clamp(10px, 2vw, 24px);
+  padding: 20px;
+  background: #171d41;
+  border: 2px solid #505c91;
+  box-shadow: 0 5px #070a21;
+}
+.solo-modes button:last-child { --mode: #c7a5ff; }
+.solo-modes button:hover, .solo-modes button[aria-pressed=true] { border-color: var(--mode); }
+.solo-modes button[aria-pressed=true] {
+  background: linear-gradient(110deg, color-mix(in srgb, var(--mode) 20%, #11173a), #161b3c);
+  box-shadow: inset 0 0 0 3px #0d1230, inset 0 0 0 4px var(--mode), 0 4px #070a21;
+}
+.solo-modes strong { display: block; font-size: clamp(18px, 2vw, 25px); }
+.solo-modes .pixel-caption, .solo-modes button[aria-pressed=true] strong { color: var(--mode); }
+.solo-mode-note { color: var(--color-muted); font: 500 15px/1.5 var(--font-sans); }
+.solo-filters { display: flex; align-items: center; gap: 20px; margin-bottom: 16px; }
+.solo-filters h2 { margin-right: auto; }
+.solo-filters button { padding-block: 8px; }
+.solo-filters b { padding: 5px 7px; color: white; background: #475175; }
+.solo-filters button[aria-checked=true] b { background: var(--color-mint); color: #052031; }
+.solo-filters label svg { position: absolute; top: 13px; left: 13px; color: var(--color-brand); }
+.solo-filters input { height: 46px; padding-left: 40px; width: min(310px, 32vw); }
+.solo-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 17px; }
+.solo-grid article, .solo-log {
+  border: 2px solid #506199;
+  background: #191f44;
+  box-shadow: inset 0 3px #344072, 0 5px #070a21;
+}
+.solo-grid article { display: flex; flex-direction: column; padding: 18px 21px 24px; font-weight: 600; }
+.solo-grid h3 { font-size: 22px; line-height: 1.4; font-weight: 800; margin: 12px 0 8px; flex: 1; }
+.solo-grid button { margin-top: 16px; }
+.solo-log summary { cursor: pointer; padding: 16px 20px; }
+.solo-log :is(button, li) { border-top: 1px solid #455481; padding: 14px 20px; }
+.solo-log button {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  align-items: center;
+  justify-content: space-between;
+  text-align: left;
+  width: 100%;
+  font-family: var(--font-sans);
+}
+.solo-log button:hover { background: #263460; }
+.solo-log li { white-space: pre-wrap; }
+.solo-log li strong { font-size: 18px; }
+
+.solo-play { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; }
+.solo-hud, .solo-feedback { padding: 12px 20px; border: 2px solid #576aa5; background: #151c41; }
+.solo-strip, .solo-values, .solo-feedback, .solo-record, .solo-combo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-family: var(--font-pixel);
+}
+.solo-strip { font-size: 16px; }
+.solo-strip h1 { min-width: 0; }
+.solo-strip button { flex-shrink: 0; color: var(--color-alert); border: 1px solid #a67599; padding: 5px 12px; }
+.solo-values { margin: 10px 0; font-size: 18px; }
+.solo-score { color: var(--color-gold); font: 400 18px var(--font-arcade); }
+.solo-score small { font-size: .66em; }
+.solo-combo { color: var(--color-brand); font-weight: 700; gap: 4px; }
+.solo-empty, .solo-broken { filter: grayscale(1); opacity: .35; }
+.solo-stage {
+  display: flex;
+  align-items: center;
+  justify-content: space-evenly;
+  border: 2px solid #6e66bf;
+  background: url('/stars.svg') center / 560px,
+    radial-gradient(ellipse at 20% 140%, #1b82ac, transparent 55%),
+    radial-gradient(ellipse at 80% 135%, #952bb8, transparent 55%), #101635;
+  box-shadow: inset 0 -5px #453a91, inset 0 -8px #849df9;
+  padding: 16px 0 23px;
+}
+.solo-fighter {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  place-items: center;
+  width: 23%;
+}
+.solo-fighter::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  bottom: -5px;
+  width: 80%;
+  height: 14px;
+  background: #2d2978;
+  border: 3px solid #80ddff;
+  box-shadow: 5px 3px #433dbc, -5px 3px #433dbc;
+}
+.solo-fighter:last-child::before { border-color: #f4b4ff; }
+.solo-boss { text-align: center; }
+.solo-boss h2 { font-size: clamp(16px, 3vw, 23px); }
+.solo-health { display: flex; gap: 4px; margin-top: 5px; }
+.solo-health span { flex: 1; height: 10px; background: #232345; border: 1px solid #714364; }
+.solo-health .alive { background: #ff607b; border-color: #ffb9da; }
+.solo-question { padding: clamp(18px, 3vw, 30px); }
+.solo-question h2 {
+  margin-top: 6px;
+  font-size: clamp(21px, 3.2vw, 31px);
+  white-space: pre-wrap;
+  font-weight: 800;
+}
+.solo-answers .play-choice {
+  white-space: pre-wrap;
+  min-height: clamp(80px, 12svh, 114px);
+  padding: 14px;
+  font-size: clamp(18px, 2.4vw, 25px);
+}
+.solo-answers .play-choice:disabled { opacity: .55; cursor: default; }
+.solo-answers .play-choice.correct {
+  --element: #67ffba;
+  background: #075842; border-color: var(--element); opacity: 1;
+}
+.solo-answers .play-choice.solo-wrong {
+  --element: #ff91aa;
+  background: #99223d; border-color: var(--element); opacity: 1;
+}
+.solo-answers .play-choice:is(.correct,.solo-wrong) .choice-number { font: 900 24px var(--font-sans); }
+.solo-feedback { font-family: var(--font-sans); font-weight: 700; font-size: 19px; }
+.solo-feedback button { flex-shrink: 0; }
+.solo-points { display: inline-block; color: var(--color-gold); font-family: var(--font-pixel); }
+.solo-result {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: minmax(0,1fr);
+  text-align: center;
+  padding: clamp(20px, 4vw, 40px);
+  background: url('/stars.svg') center / 600px, linear-gradient(150deg, #322662, #112341);
+}
+.solo-result h1 { font-size: clamp(22px, 3vw, 30px); }
+.solo-record { font: 400 15px/1.6 var(--font-arcade); color: var(--color-gold); }
+.solo-total { font: 400 clamp(21px, 4vw, 38px)/1.5 var(--font-arcade); text-shadow: 3px 4px #704220; color: var(--color-gold); }
+.solo-result dl { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 6px; }
+.solo-result dl div { padding: 12px 2px; border: 1px solid #506199; background: #0a112be3; }
+.solo-result dt { color: var(--color-muted); font: 700 15px var(--font-pixel); }
+.solo-result dd { font: 700 24px var(--font-pixel); margin-top: 6px; }
+.solo-result-actions { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 14px; }
+@media (prefers-reduced-motion: no-preference) {
+  .solo-stage .solo-monster { animation: solo-float 1.5s steps(4) infinite alternate; }
+  .solo-hit { animation: solo-flash .16s steps(2) 3; }
+  .solo-broken { animation: solo-break .5s steps(5); }
+  .solo-shake { animation: solo-hit .3s steps(4); }
+  .solo-points { animation: solo-pop .45s steps(6); }
+  @keyframes solo-float { to { transform: translateY(-6px); } }
+  @keyframes solo-flash { 50% { filter: brightness(5) saturate(.2); } }
+  @keyframes solo-break { from { opacity: 1; filter: none; transform: scale(1.3); } 50% { transform: translateY(-6px) rotate(22deg); } }
+  @keyframes solo-hit { 20%, 60% { transform: translateX(-4px); } 40%, 80% { transform: translateX(4px); } }
+  @keyframes solo-pop { from { transform: translateY(10px); opacity: 0; } 45% { transform: translateY(-5px) scale(1.1); } }
+}
+@media (max-width: 760px) {
+  .solo-hero { grid-template-columns: auto 1fr; }
+  .solo-daily { grid-column: 1 / -1; padding: 10px; }
+  .solo-filters { flex-wrap: wrap; gap: 8px; }
+  .solo-filters label, .solo-filters input { width: 100%; }
+  .solo-modes button { flex-direction: column; text-align: center; padding: 16px 8px; }
+  .solo-modes .pixel-caption { font-size: 8px; }
+  .solo-modes strong { font-size: clamp(15px, 4.1vw, 19px); }
+  .solo-mode-note { display: block; margin-top: 4px; font-size: 13px; }
+  .solo-feedback { flex-direction: column; font-size: 17px; }
+  .solo-feedback button { width: 100%; }
+}
+@media (max-width: 639px) {
+  .solo-page { gap: 16px; margin: 14px auto 36px; }
+  .solo-teacher, .solo-resume { font-size: 13px; padding: 8px 10px; }
+  .solo-hero { gap: 12px; padding: 17px; }
+  .solo-hero h1 { margin: 2px 0 5px; }
+  .solo-portrait { padding: 6px; }
+  .solo-portrait svg { width: 56px; height: 56px; }
+  .solo-daily > p { font-size: 13px; }
+  .solo-modes { gap: 10px; }
+  .solo-modes button { gap: 6px; }
+  .solo-modes svg { width: 46px; height: 46px; }
+  .solo-grid { gap: 12px; }
+  .solo-grid article { padding: 12px 15px 18px; }
+  .solo-grid h3 { font-size: 20px; margin-block: 6px; }
+  .solo-play { gap: 12px; }
+  .solo-hud, .solo-feedback { padding: 8px 10px 12px; }
+  .solo-strip { font-size: 13px; }
+  .solo-strip button { padding: 7px; }
+  .solo-values { font-size: 13px; margin: 8px 0 4px; }
+  .solo-score { font-size: 12px; }
+  .solo-values svg { width: 22px; height: 22px; }
+  .solo-combo { gap: 1px; }
+  .solo-stage { padding: 10px 0 18px; }
+  .solo-fighter svg { width: 54px; height: 54px; }
+  .solo-boss .pixel-caption { font-size: 8px; }
+  .solo-question { padding: 14px 16px; }
+  .solo-question h2 { margin-top: 1px; font-size: 20px; line-height: 1.4; }
+  .solo-answers { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .solo-answers .play-choice { padding: 7px 10px; min-height: 49px; line-height: 1.4; }
+  .solo-answers .choice-number { width: 28px; }
+  .solo-feedback .btn { min-height: 42px; }
+  .solo-result dl { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .solo-result dd { font-size: 20px; }
+  .solo-result-actions > * { width: 100%; }
+}

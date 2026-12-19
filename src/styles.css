@@ -361,9 +361,11 @@ tbody tr:hover { background: #223365; }
   box-shadow: inset 0 2px #285377, 0 3px #07091f;
 }
 .suggestion-link:hover, .suggestion-link.active { border-color: var(--color-brand); background: #174566; }
-@media (max-width: 1160px) {
+@media (max-width: 1460px) {
   .topbar .hall-nav, .world-links { gap: 12px; }
   .hall-nav .help span, .hall-nav .nav-button span { display: none; }
+}
+@media (max-width: 1160px) {
   .hall-nav .nav-button svg { display: block; }
   .profile-link, .hall-link { font-size: 14px; gap: 5px; }
   .hall-link { padding: 5px 8px; }
@@ -387,19 +389,31 @@ tbody tr:hover { background: #223365; }
 }
 .arena-link:hover, .arena-link.active { border-color: var(--color-mint); background: #145359; }
 .arena-link span { margin-left: -5px; }
-@media (max-width: 1440px) {
-  .topbar .explorer-nav, .explorer-nav .world-links { gap: 14px; }
-  .arena-link span { display: none; }
+.solo-link {
+  border-color: #9775dd; color: #e1d4ff; background: #322660;
+  box-shadow: inset 0 2px #674caa, 0 3px #07091f;
 }
-@media (max-width: 1220px) {
-  .explorer-nav .help span, .explorer-nav .nav-button span { display: none; }
+.solo-link.active, .solo-link:hover { background: #553986; border-color: #d7c2ff; }
+.solo-link span { margin-left: -6px; }
+@media (max-width: 1640px) {
+  .solo-link span, .arena-link span { display: none; }
 }
-@media (max-width: 1050px) {
-  .topbar:has(.explorer-nav) { display: grid; height: auto; grid-template-columns: 1fr auto auto auto; gap: 6px 12px; padding: 10px 0; }
+@media (max-width: 1260px) {
+  .topbar:has(.explorer-nav) {
+    display: grid; height: auto; grid-template-columns: 1fr auto auto auto; gap: 6px 12px; padding: 10px 0;
+  }
   .topbar .explorer-nav { display: contents; }
   .explorer-nav .world-links { grid-column: 1/-1; grid-row: 2; justify-content: center; }
 }
-@media (max-width: 490px) {
-  .topbar .explorer-nav .world-links { display: grid; grid-template-columns: 1fr 1fr; }
-  .arena-link span { display: inline; }
+@media (max-width: 660px) {
+  .topbar .explorer-nav .world-links { display: grid; grid-template-columns: repeat(6, minmax(0,1fr)); gap: 6px; }
+  .topbar .explorer-nav .world-links a { grid-column: span 2; font-size: 13px; padding: 5px 2px; gap: 4px; }
+  .topbar .explorer-nav .world-links :is(.profile-link, .arena-link) { grid-column: span 3; }
+  .topbar .explorer-nav .world-links .arena-link span { display: inline; }
+  .topbar .hall-nav .world-links a svg { width: 20px; height: 20px; }
+  #root:has(.solo-run) .topbar .world-links { display: none; }
+}
+@media (max-width: 374px) {
+  .topbar .hall-nav .world-links a { font-size: 12px; padding-inline: 2px; }
+  .topbar .hall-nav .world-links a svg { width: 17px; }
 }
