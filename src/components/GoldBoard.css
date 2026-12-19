@@ -21,3 +21,18 @@
   text-shadow: 0 4px #713345;
 }
 .gold-board-scroll { scrollbar-color: #667aba #111735; }
+.gold-event[data-steal] p { word-break: keep-all; text-wrap: balance; color: #ffdfed; }
+.gold-event[data-steal="30"] {
+  margin-block: 6px;
+  padding: 12px;
+  background: #4e1b36;
+  border: 2px solid var(--color-gold);
+  box-shadow: inset 0 0 0 3px #9b2b46;
+}
+.gold-event[data-steal="30"] .gold-event-badge {
+  background: var(--color-gold);
+  color: #511526;
+  box-shadow: 2px 3px #b1274e;
+  font: 700 18px var(--font-pixel);
+}
+.gold-event[data-steal="30"] p { color: #ffebae; }

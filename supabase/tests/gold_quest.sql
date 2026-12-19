@@ -274,7 +274,9 @@ begin
   reset role;
   update quiz_private.gold_turns set chests = special where room_id = room and player_id = outsider;
   set local role authenticated;
-  action := public.open_gold_chest(room, (receipt->>'offer_id')::uuid, 1);
+  -- With all balances at 0, 016 converts a steal to +50G. A swap still
+  -- requires a target, which is the state needed for the deadline check.
+  action := public.open_gold_chest(room, (receipt->>'offer_id')::uuid, 2);
   assert action->>'status' = 'awaiting_target';
 
   -- 시간 만료를 재현합니다. 늦은 쓰기는 모두 거절하고 재접속으로 종료를 확정합니다.

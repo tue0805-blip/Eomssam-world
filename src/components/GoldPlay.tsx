@@ -1,19 +1,19 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { ArrowRight, ArrowRightLeft, CheckCircle2, CircleAlert, HandCoins, X } from 'lucide-react'
 import { RoomExit } from './rooms/StudentLobby'
 import { formatGoldTime, type GoldEvent, type TargetOffer } from '../lib/goldQuestApi'
 import { buildShuffledChoices } from '../lib/choiceShuffle'
-import { attackText } from '../lib/goldLive'
+import { attackText, estimatedSteal, rankTargets, rewardName, stealPercent } from '../lib/goldLive'
 import { useGoldClock, useGoldEvents } from '../lib/useGoldLive'
 import { useGoldTurn } from '../lib/useGoldTurn'
 import { useCountdownSound, useSound } from '../contexts/SoundContext'
 import { chestRewardSfx } from '../lib/retroSfx'
 import type { Player, Room } from '../lib/useRoom'
 import { PixelAvatar } from './pixel/PixelAvatars'
-import { PixelCoin, PixelHeart } from './pixel/PixelIcons'
+import { PixelBolt, PixelCoin, PixelHeart } from './pixel/PixelIcons'
 import { PlayerStats, TimeMeter } from './PlayerHud'
 import { GoldFinal } from './GoldBoard'
-import { Chests, rewardName } from './TreasureChest'
+import { Chests } from './TreasureChest'
 import './GoldPlay.css'
 
 type Props = {
@@ -27,7 +27,7 @@ function Alerts({ alerts }: { alerts: GoldEvent[] }) {
   return (
     <div className="grid max-h-[18dvh] gap-2 overflow-y-auto empty:hidden" role="alert">
       {alerts.map(event => (
-        <div key={event.id} className="flex items-center gap-2 battle-log border-2 border-crimson p-3 text-left text-sm font-bold text-white sm:text-base">
+        <div key={event.id} data-steal={event.steal_percent} className="flex items-center gap-2 battle-log border-2 border-crimson p-3 text-left text-sm font-bold text-white sm:text-base">
           <CircleAlert className="shrink-0" size={21} /><span className="wrap-anywhere">{attackText(event)}</span>
         </div>
       ))}
@@ -56,14 +56,27 @@ function Balance({ amount }: { amount: number }) {
   )
 }
 
-function TargetPicker({ offer, players, disabled, choose, alerts, seconds, duration }: {
-  offer: TargetOffer; players: Player[]; disabled: boolean; choose: (id: string, nickname: string) => void
+function TargetPicker({ offer, players, userId, disabled, choose, refreshOffer, alerts, seconds, duration }: {
+  offer: TargetOffer; players: Player[]; userId: string; disabled: boolean; choose: (id: string) => void
+  refreshOffer: () => void
   alerts: GoldEvent[]; seconds: number | null; duration: number
 }) {
   const dialog = useRef<HTMLDialogElement>(null)
   const reward = offer.chests[offer.selected_index]
   const steal = reward.kind !== 'swap'
-  const Icon = steal ? HandCoins : ArrowRightLeft
+  const pct = offer.steal_percent ?? stealPercent(reward)
+  const Icon = steal ? PixelBolt : ArrowRightLeft
+  const actorGold = players.find(player => player.player_id === userId)?.gold ?? 0
+  // Show the atomic snapshot until the post-open roster read or a live update arrives.
+  const [initialRoster] = useState(players)
+  const targets = useMemo(() => {
+    if (offer.targets) return rankTargets(offer.targets, players === initialRoster ? [] : players)
+    // Servers still on 009 return only the chest. Use the existing game roster.
+    return players.filter(p => p.player_id !== userId).map(p => ({
+      id: p.player_id, nickname: p.nickname, avatar_id: p.avatar_id, score: p.gold,
+    })).sort((a, b) => b.score - a.score)
+  }, [offer.targets, players, initialRoster, userId])
+  const empty = steal && !targets.some(player => player.score > 0)
   const [now, setNow] = useState(() => performance.now())
   const left = offer.deadline === null ? null : Math.max(0, (offer.deadline - now) / 1000)
   const remaining = left === null ? null : Math.ceil(left)
@@ -89,12 +102,14 @@ function TargetPicker({ offer, players, disabled, choose, alerts, seconds, durat
       <button className="btn justify-self-center" onClick={() => dialog.current?.showModal()}>
         대상 선택 {remaining !== null && remaining + '초'} <ArrowRight size={20} />
       </button>
-      <dialog ref={dialog} aria-labelledby="target-title" className="panel modal gold-picker">
-        <div className="relative flex items-center gap-2 border-b-2 bg-gold/15 px-4 py-3">
-          <Icon className="shrink-0" size={23} />
-          <h2 id="target-title" className="text-lg font-black sm:text-2xl">{rewardName(reward)} 대상</h2>
-          <span className="ml-auto text-sm font-extrabold tabular-nums">게임 {formatGoldTime(seconds)}</span>
-          <button className="shrink-0 p-1" aria-label="닫기" onClick={() => dialog.current?.close()}><X size={21} /></button>
+      <dialog ref={dialog} aria-labelledby="target-title" data-steal={pct} className="panel modal gold-picker">
+        <div className="gold-picker-head">
+          <h2 id="target-title">
+            <Icon className="shrink-0" size={25} />
+            {pct ? <>상대 골드 <b>{pct}%</b> {pct === 30 ? '강탈!' : '뺏기'}</> : steal ? '골드 뺏기' : '골드 바꾸기'}
+          </h2>
+          <span className="text-sm font-extrabold tabular-nums">게임 {formatGoldTime(seconds)}</span>
+          <button className="p-1" aria-label="닫기" onClick={() => dialog.current?.close()}><X size={21} /></button>
         </div>
         <div>
           {left !== null && remaining !== null && <div className="target-clock" data-danger={remaining <= 5}>
@@ -105,21 +120,28 @@ function TargetPicker({ offer, players, disabled, choose, alerts, seconds, durat
             </div>
           </div>}
           <Alerts alerts={alerts} />
-          <p className="p-4 pb-2 text-left font-semibold">
-            {reward.kind === 'steal' ? '한 명을 골라 최대 ' + gold(reward.amount) + '를 가져오세요.'
-              : steal ? '골드를 가져올 상대를 고르세요.' : '한 명을 골라 서로의 골드를 모두 바꿔요.'}
+          <p className="px-3 pt-3 pb-1 text-left font-semibold">
+            {pct ? '누구의 골드를 뺏을까요?' : steal ? '한 명을 골라 최대 ' + gold(reward.amount ?? 0) + '를 가져오세요.'
+              : '한 명을 골라 서로의 골드를 모두 바꿔요.'}
           </p>
         </div>
-        <div className="grid gap-2 overflow-y-auto overscroll-contain p-4 pt-2">
-          {players.map(player => (
-            <button key={player.player_id} disabled={disabled || remaining === 0} onClick={() => choose(player.player_id, player.nickname)}
-              className="flex min-h-14 items-center justify-between gap-2 border-2 font-sans px-3 py-2 text-left text-lg font-bold enabled:hover:bg-well">
-              <PixelAvatar avatarId={player.avatar_id} size={28} />
-              <span className="min-w-0 grow wrap-anywhere">{player.nickname}</span>
-              <strong className="shrink-0 font-sans font-black text-gold tabular-nums">{gold(player.gold)}</strong>
+        <div className="gold-targets">
+          {empty && <button className="btn" disabled={disabled || remaining === 0} onClick={refreshOffer}>
+            골드가 남은 상대가 없어요 · 보너스 확인
+          </button>}
+          {targets.map(player => {
+            const depleted = steal && player.score <= 0
+            const estimate = estimatedSteal(player.score, pct, actorGold, reward.amount)
+            return <button key={player.id} disabled={disabled || remaining === 0 || depleted}
+              onClick={() => choose(player.id)} className="gold-target" data-empty={depleted}>
+              <PixelAvatar avatarId={player.avatar_id} size={36} />
+              <span className="gold-target-name">{player.nickname}</span>
+              <strong>{gold(player.score)}</strong>
+              {steal && <span className="gold-estimate">
+                {depleted ? '0G (뺏을 골드 없음)' : estimate === 0 ? '보유 한도 도달' : '+' + gold(estimate) + ' 획득 예상'}
+              </span>}
             </button>
-          ))}
-          {!players.length && <p role="status">참가자를 확인하고 있어요…</p>}
+          })}
         </div>
       </dialog>
     </>
@@ -198,12 +220,14 @@ function GoldTurn({ room, userId, players, offline, refresh, alerts, seconds }: 
   )
 
   const opened = step.state === 'choose_chest' ? undefined : step
+  const chosen = opened?.chests[opened.selected_index]
+  const transfer = step.state === 'resolved' ? step.transfer : undefined
   return (
-    <section className="panel grid min-w-0 gap-6 px-3 py-6 text-center sm:gap-8 sm:p-10">
-      <div>
+    <section className="panel treasure-panel grid min-w-0 gap-6 px-3 py-6 text-center sm:gap-8 sm:p-10" data-resolved={step.state === 'resolved'}>
+      <div className="treasure-heading">
         <p className="mb-2 inline-flex items-center gap-1.5 font-black text-mint"><CheckCircle2 size={21} /> 정답이에요!</p>
         <h1 className="text-2xl font-black sm:text-4xl">
-          {opened ? rewardName(opened.chests[opened.selected_index]) + ' 당첨!' : '보물상자를 골라요'}
+          {chosen ? rewardName(chosen) + (stealPercent(chosen) === 30 ? '' : ' 당첨!') : '보물상자를 골라요'}
         </h1>
       </div>
       <Chests opened={opened} disabled={disabled} select={index => {
@@ -215,12 +239,17 @@ function GoldTurn({ room, userId, players, offline, refresh, alerts, seconds }: 
         {busy ? '상자를 열고 있어요…' : '세 상자 중 하나만 열 수 있어요.'}
       </p>}
       {step.state === 'pick_target' && <TargetPicker key={step.offer_id} offer={step} disabled={disabled} choose={target} duration={room.steal_swap_timeout_sec}
-        players={players.filter(p => p.player_id !== userId)} alerts={alerts} seconds={seconds} />}
+        players={players} userId={userId} refreshOffer={next} alerts={alerts} seconds={seconds} />}
       {step.state === 'resolved' && <>
-        <p role="status" className="text-xl font-bold wrap-anywhere">
-          {step.target && <span>{step.target}님과 {rewardName(step.chests[step.selected_index])} 완료 · </span>}
+        {transfer?.stolen_amount != null ? <div role="status" className="gold-receipt" data-steal={transfer.steal_percent}>
+          <strong><HandCoins />{transfer.stolen_amount ? '+' + gold(transfer.stolen_amount) + ' 획득!' : '획득 골드 0G'}</strong>
+          <span>{transfer.target_nickname}님의 {transfer.steal_percent && transfer.steal_percent + '% '}
+            {transfer.stolen_amount > 0 ? (transfer.steal_percent === 30 ? '강탈 성공' : '뺏기 성공') : '골드를 가져오지 못했어요.'}</span>
+        </div> : <p role="status" className="text-xl font-bold wrap-anywhere">
+          {chosen?.kind === 'gold' && chosen.fallback && <span className="block text-gold">대상이 없어 기본 보너스를 받았어요!</span>}
+          {transfer?.target_nickname && <span>{transfer.target_nickname}님과 바꾸기 완료 · </span>}
           내 골드 <strong className={step.delta < 0 ? 'text-alert' : 'text-mint'}>{signed(step.delta)}</strong>
-        </p>
+        </p>}
         <button className="btn justify-self-center" onClick={next} disabled={disabled}>다음 문제 <ArrowRight size={20} /></button>
       </>}
     </section>

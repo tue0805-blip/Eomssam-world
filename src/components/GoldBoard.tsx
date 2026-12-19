@@ -90,7 +90,7 @@ const LiveRanks = memo(function LiveRanks({ players }: { players: Player[] }) {
 const eventStyles = {
   gold: { icon: PixelCoin, label: '골드 획득', color: 'bg-gold/20 text-gold' },
   triple: { icon: Sparkles, label: '3배 당첨', color: 'bg-magic/25 text-lilac' },
-  steal: { icon: HandCoins, label: '훔치기', color: 'bg-[#561d3d] text-alert' },
+  steal: { icon: HandCoins, label: '뺏기', color: 'bg-[#561d3d] text-alert' },
   swap: { icon: ArrowLeftRight, label: '바꾸기', color: 'bg-plasma/20 text-brand' },
 }
 
@@ -104,23 +104,26 @@ const EventFeed = memo(function EventFeed({ events }: { events: GoldEvent[] }) {
         {!events.length && <li className="py-7 text-center font-bold text-muted">첫 상자가 열리길 기다리고 있어요.</li>}
         {events.slice(0, 15).map(event => {
           const { icon: Icon, label, color } = eventStyles[event.kind]
+          const pct = event.steal_percent
           return (
-            <li key={event.id} className="gold-board-change grid gap-2 py-3">
+            <li key={event.id} data-steal={pct} className="gold-board-change gold-event grid gap-2 py-3">
               <div className="flex flex-wrap items-center justify-between gap-1">
-                <span className={'flex items-center gap-1.5 px-2 py-1 font-extrabold ' + color}>
-                  <Icon size={17} /> {label}
+                <span className={'gold-event-badge flex items-center gap-1.5 px-2 py-1 font-extrabold ' + color}>
+                  {pct === 30 ? <><PixelBolt size={21} /> 30% 강탈!</> : <><Icon size={17} /> {pct ? pct + '% 뺏기' : label}</>}
                 </span>
                 <time className="text-sm font-semibold text-muted" dateTime={event.created_at}>
                   {clock.format(new Date(event.created_at))}
                 </time>
               </div>
               <p className="text-lg leading-relaxed font-bold wrap-anywhere xl:text-xl">
-                <strong>{event.actor_nickname}</strong>
-                {event.kind === 'steal' && (event.gold_delta
-                  ? <>님이 {event.target_nickname}님에게서 {gold(event.gold_delta)}를 가져갔어요!</>
-                  : <>님의 시도! {event.target_nickname}님이 골드를 지켰어요.</>)}
-                {event.kind === 'swap' && <>님이 {event.target_nickname}님과 골드를 바꿨어요. ({signed(event.gold_delta)})</>}
-                {(event.kind === 'gold' || event.kind === 'triple') && <>님 {signed(event.gold_delta)}</>}
+                {event.kind === 'steal' && event.message ? event.message : <>
+                  <strong>{event.actor_nickname}</strong>
+                  {event.kind === 'steal' && (event.gold_delta
+                    ? <>님이 {event.target_nickname}님에게서 {gold(event.gold_delta)}를 가져갔어요!</>
+                    : <>님의 시도! {event.target_nickname}님이 골드를 지켰어요.</>)}
+                  {event.kind === 'swap' && <>님이 {event.target_nickname}님과 골드를 바꿨어요. ({signed(event.gold_delta)})</>}
+                  {(event.kind === 'gold' || event.kind === 'triple') && <>님 {signed(event.gold_delta)}</>}
+                </>}
               </p>
             </li>
           )

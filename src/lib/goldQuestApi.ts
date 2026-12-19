@@ -1,6 +1,22 @@
 import { getClient } from './supabase'
+import type { AvatarId } from '../components/pixel/PixelAvatars'
 
-export type Reward = { kind: 'gold' | 'triple' | 'steal' | 'steal_10' | 'steal_25' | 'swap'; amount: number }
+export type Reward =
+  | { kind: 'gold'; amount: number; fallback?: boolean; label?: string }
+  | { kind: 'triple' | 'swap'; amount: number }
+  | { kind: 'steal' | `steal_${number}`; amount?: number; steal_percent?: number; label?: string }
+
+export type GoldTarget = { id: string; nickname: string; avatar_id: AvatarId; score: number }
+export type GoldTransfer = {
+  timed_out?: false
+  gold_delta: number
+  stolen_amount: number | null
+  steal_percent: number | null
+  target_nickname: string
+  actor_new_score: number
+  target_new_score: number
+}
+
 export type GoldEvent = {
   id: string
   room_id: string
@@ -11,6 +27,8 @@ export type GoldEvent = {
   target_player_id: string | null
   target_nickname: string | null
   gold_delta: number
+  steal_percent: number | null
+  message: string | null
 }
 
 export type OpenChests = {
@@ -20,14 +38,17 @@ export type OpenChests = {
 }
 
 type TargetTiming = { server_time: string; target_expires_at: string | null }
+type TargetData = TargetTiming & { steal_percent: number | null; targets: GoldTarget[] }
+type ResolvedChests = OpenChests & { state: 'resolved'; delta: number; transfer?: GoldTransfer }
 type ServerStep =
   | { state: 'question'; attempt_id: string; question_id: string; answered_count: number; prompt: string; options: string[] }
   | { state: 'choose_chest'; offer_id: string; status: 'pending' }
-  | ({ state: 'pick_target'; status: 'awaiting_target' } & OpenChests & TargetTiming)
+  | ({ state: 'pick_target'; status: 'awaiting_target' } & OpenChests & TargetData)
+  | ({ state: 'resolved'; gold_delta: number } & OpenChests)
   | { state: 'finished' }
 
 export type TargetOffer = Extract<ServerStep, { state: 'pick_target' }> & { deadline: number | null }
-export type GoldStep = Exclude<ServerStep, { state: 'pick_target' }> | TargetOffer
+export type GoldStep = Exclude<ServerStep, { state: 'pick_target' | 'resolved' }> | TargetOffer | ResolvedChests
 
 // Compare server timestamps, then anchor the interval to the device's monotonic clock.
 function targetDeadline(offer: TargetTiming, before: number) {
@@ -64,6 +85,7 @@ export function finishGoldQuest(roomId: string, early = false) {
 export async function getNextGoldQuestion(roomId: string): Promise<GoldStep> {
   const before = performance.now()
   const step = await rpc<ServerStep>('get_next_gold_question', { p_room_id: roomId })
+  if (step.state === 'resolved') return { ...step, delta: step.gold_delta }
   return step.state === 'pick_target' ? { ...step, deadline: targetDeadline(step, before) } : step
 }
 
@@ -75,10 +97,13 @@ export function submitGoldAnswer(roomId: string, attemptId: string, index: numbe
 
 export async function openGoldChest(roomId: string, offerId: string, index: number) {
   const before = performance.now()
-  const result = await rpc<OpenChests & TargetTiming & { status: 'awaiting_target' | 'resolved'; gold_delta: number }>(
+  const result = await rpc<OpenChests & (
+    | (TargetData & { status: 'awaiting_target' })
+    | { status: 'resolved'; gold_delta: number }
+  )>(
     'open_gold_chest', { p_room_id: roomId, p_offer_id: offerId, p_chest_index: index },
   )
-  return { ...result, deadline: targetDeadline(result, before) }
+  return result.status === 'awaiting_target' ? { ...result, deadline: targetDeadline(result, before) } : result
 }
 
 export function expireChestTarget(offerId: string) {
@@ -86,7 +111,7 @@ export function expireChestTarget(offerId: string) {
 }
 
 export function resolveChestTarget(roomId: string, offerId: string, targetId: string) {
-  return rpc<{ gold_delta: number; timed_out?: false } | { timed_out: true; message: string }>('resolve_chest_target', {
+  return rpc<GoldTransfer | { timed_out: true; message: string }>('resolve_chest_target', {
     p_room_id: roomId, p_offer_id: offerId, p_target_player_id: targetId,
   })
 }

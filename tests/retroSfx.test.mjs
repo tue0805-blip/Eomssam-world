@@ -188,6 +188,8 @@ test('unsupported browsers, blocked audio and failed oscillators do not throw', 
 })
 
 test('chest sounds use the chosen reward and actual award', () => {
+  assert.equal(chestRewardSfx('steal_30', 0), 'chestJackpot')
+  for (const kind of ['steal', 'steal_10', 'steal_20', 'steal_25', 'swap']) assert.equal(chestRewardSfx(kind, 0), 'chestGood')
   for (const kind of ['double', 'triple']) assert.equal(chestRewardSfx(kind), 'chestJackpot')
   for (const kind of ['nothing', 'lose_25', 'trap']) assert.equal(chestRewardSfx(kind), 'chestTrap')
   assert.equal(chestRewardSfx('gold', 150), 'chestGood')

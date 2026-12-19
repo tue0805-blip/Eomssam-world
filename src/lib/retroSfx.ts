@@ -4,8 +4,8 @@ export type SfxName = 'menuMove' | 'menuConfirm' | 'correct' | 'wrong' | 'stoneP
 export type SfxOptions = { streak?: number; seconds?: number }
 
 export function chestRewardSfx(kind: string, delta?: number): SfxName {
-  if (kind === 'triple' || kind === 'double') return 'chestJackpot'
-  if (kind === 'steal' || kind === 'steal_10' || kind === 'steal_25' || kind === 'swap') return 'chestGood'
+  if (kind === 'triple' || kind === 'double' || kind === 'steal_30') return 'chestJackpot'
+  if (kind === 'steal' || kind.startsWith('steal_') || kind === 'swap') return 'chestGood'
   return kind === 'gold' && (delta ?? 0) > 0 ? 'chestGood' : 'chestTrap'
 }
 

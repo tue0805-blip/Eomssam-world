@@ -1,12 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   expireChestTarget, getNextGoldQuestion, openGoldChest, resolveChestTarget, submitGoldAnswer,
-  type GoldStep, type OpenChests,
+  type GoldStep,
 } from './goldQuestApi'
 import { errorText } from './supabase'
 
-type Turn = GoldStep | { state: 'wrong' } | { state: 'timed_out' } |
-  (OpenChests & { state: 'resolved'; delta: number; target?: string })
+type Turn = GoldStep | { state: 'wrong' } | { state: 'timed_out' }
 type Request = () => Promise<Turn>
 
 export function useGoldTurn(roomId: string, refresh: () => void) {
@@ -28,7 +27,7 @@ export function useGoldTurn(roomId: string, refresh: () => void) {
       const next = await (request ? request() : getNextGoldQuestion(roomId))
       if (generation.current !== token) return
       setStep(next)
-      if (next.state === 'resolved' || next.state === 'finished') refresh()
+      if (next.state === 'resolved' || next.state === 'finished' || next.state === 'pick_target') refresh()
     } catch (err) {
       if (generation.current !== token) return
       setStep(undefined)
@@ -108,7 +107,7 @@ export function useGoldTurn(roomId: string, refresh: () => void) {
         : { ...offer, state: 'resolved', delta: offer.gold_delta }
     })
   }
-  function target(id: string, nickname: string) {
+  function target(id: string) {
     if (step?.state !== 'pick_target') return
     if (step.deadline !== null && performance.now() >= step.deadline) {
       void expire(step.offer_id)
@@ -117,7 +116,7 @@ export function useGoldTurn(roomId: string, refresh: () => void) {
     void run(async () => {
       const result = await resolveChestTarget(roomId, step.offer_id, id)
       if (result.timed_out) return { state: 'timed_out' }
-      return { ...step, state: 'resolved', target: nickname, delta: result.gold_delta }
+      return { ...step, state: 'resolved', transfer: result, delta: result.gold_delta }
     })
   }
   return { step, busy, error, answer, open, target, next: () => void run() }
